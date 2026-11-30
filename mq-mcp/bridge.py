@@ -610,6 +610,31 @@ def content_to_text(content: Any) -> str:
     return "\n".join(parts)
 
 
+def tool_result_failed(name: str, result: Any) -> bool:
+    """Recognize MCP errors and legacy returned errors without scanning prose."""
+    if bool(getattr(result, "isError", False)):
+        return True
+    payloads = [getattr(result, "structuredContent", None)]
+    for block in result.content:
+        text = getattr(block, "text", None)
+        if not isinstance(text, str):
+            continue
+        if text.lstrip().startswith(f"{name} failed:"):
+            return True
+        try:
+            payloads.append(json.loads(text))
+        except (ValueError, TypeError):
+            continue
+    for payload in payloads:
+        if not isinstance(payload, dict):
+            continue
+        if payload.get("error") or payload.get("ok") is False:
+            return True
+        if payload.get("error_code") and payload.get("status") in ("FAIL", "UNAVAILABLE"):
+            return True
+    return False
+
+
 async def call_mcp_tool(session: ClientSession, name: str, raw_args: Optional[str]) -> str:
     """Parse, approve, and dispatch one model-requested MCP tool call.
 
@@ -643,7 +668,7 @@ async def call_mcp_tool(session: ClientSession, name: str, raw_args: Optional[st
     failed = True
     try:
         result = await session.call_tool(name, args)
-        failed = bool(getattr(result, "isError", False))
+        failed = tool_result_failed(name, result)
         return content_to_text(result.content)
     except Exception as exc:
         return f"MCP tool call failed: {exc}"

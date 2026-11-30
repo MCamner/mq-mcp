@@ -666,3 +666,28 @@ def test_live_activity_uses_mcp_result_status(bridge, monkeypatch, failed):
 
     assert asyncio.run(bridge.call_mcp_tool(Session(), "git_status", "{}")) == "result"
     assert events == [("git_status", "running"), ("git_status", failed)]
+
+
+@pytest.mark.parametrize('text,structured,expected', [
+    ('git_status failed: unavailable', None, True),
+    ('other_tool failed: unavailable', None, False),
+    ('Documentation mentions git_status failed: as an example', None, False),
+    ('{"error": "unavailable"}', None, True),
+    ('{"ok": false, "error": "denied"}', None, True),
+    ('{"ok": true}', None, False),
+    ('result', {'error': 'unavailable'}, True),
+    ('result', {'status': 'UNAVAILABLE', 'error_code': 'offline'}, True),
+    ('result', {'status': 'PASS'}, False),
+])
+def test_activity_detects_returned_errors(bridge, monkeypatch, text, structured, expected):
+    events = []
+    monkeypatch.setattr(bridge, '_SPINNER', types.SimpleNamespace(
+        tool_started=lambda name: None,
+        tool_finished=lambda name, failed: events.append(failed),
+    ))
+    class Session:
+        async def call_tool(self, name, args):
+            return types.SimpleNamespace(content=[types.SimpleNamespace(text=text)],
+                                         structuredContent=structured, isError=False)
+    assert asyncio.run(bridge.call_mcp_tool(Session(), 'git_status', '{}')) == text
+    assert events == [expected]
