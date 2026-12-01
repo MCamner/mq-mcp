@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "mq-mcp"))
 
 
 @pytest.fixture()
-def bridge():
+def bridge() -> Any:
     # Stub the mcp package so bridge.py imports without the real dependency.
     # Typed Any because these are dynamic module stubs, not real modules.
     mcp_stub: Any = types.ModuleType("mcp")
@@ -317,7 +317,7 @@ def test_run_turn_stops_at_max_rounds(bridge):
 def test_parse_prompt_chat_flag_no_initial_prompt(bridge, monkeypatch):
     monkeypatch.setattr(bridge.sys, "argv", ["bridge.py", "--chat"])
 
-    prompt, list_tools_only, do_mode, model, search, search_global, chat_mode = (
+    prompt, list_tools_only, do_mode, _model, _search, _search_global, chat_mode = (
         bridge.parse_prompt()
     )
 
@@ -339,7 +339,7 @@ def test_parse_prompt_chat_flag_with_initial_prompt(bridge, monkeypatch):
 def test_parse_prompt_oneshot_sets_chat_false(bridge, monkeypatch):
     monkeypatch.setattr(bridge.sys, "argv", ["bridge.py", "list", "tools"])
 
-    prompt, list_tools_only, do_mode, model, search, search_global, chat_mode = (
+    prompt, _list_tools_only, do_mode, _model, _search, _search_global, chat_mode = (
         bridge.parse_prompt()
     )
 
@@ -470,7 +470,7 @@ def test_print_response_colors_sprite_amber_on_a_terminal(bridge, monkeypatch):
     """Bridget's sprite is amber on a TTY and plain everywhere else."""
     monkeypatch.setattr(bridge, "speak_if_enabled", lambda *_a, **_k: None)
     monkeypatch.setattr(
-        bridge, "scramble_print", lambda text, file=None: file.write(text + "\n")
+        bridge, "scramble_print", lambda text, file=sys.stdout: file.write(text + "\n")
     )
 
     class Tty(io.StringIO):
