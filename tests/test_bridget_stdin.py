@@ -93,3 +93,35 @@ def test_a_replacing_stream_keeps_the_readable_part(bridge):
 
     turn = bridge.read_operator_line(stream, io.StringIO())
     assert turn is not None and turn.startswith("vad h") and turn.endswith("mq-hal")
+
+
+def test_line_editing_reads_through_input_with_the_prompt(bridge, monkeypatch):
+    """Arrow keys printed ^[[A because turns were read with raw readline().
+
+    With a prompt, the turn goes through input(), which uses the readline
+    module for line editing and history when it is loaded.
+    """
+    seen = []
+
+    def fake_input(prompt=""):
+        seen.append(prompt)
+        return "  hej  "
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    stream = Raising(AssertionError("raw stream must not be read"))
+    assert bridge.read_operator_line(stream, io.StringIO(), prompt="> ") == "hej"
+    assert seen == ["> "]
+
+
+def test_line_editing_eof_ends_the_session(bridge, monkeypatch):
+    def fake_input(prompt=""):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", fake_input)
+    assert bridge.read_operator_line(io.StringIO(), io.StringIO(), prompt="> ") is None
+
+
+def test_readline_prompt_marks_color_codes_as_invisible(bridge):
+    lead, prompt = bridge.readline_prompt("\n\x1b[38;2;1;2;3mN\x1b[0m: ")
+    assert lead == "\n"
+    assert prompt == "\x01\x1b[38;2;1;2;3m\x02N\x01\x1b[0m\x02: "
