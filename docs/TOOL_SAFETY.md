@@ -1,6 +1,6 @@
 # MCP Tool Safety Classification
 
-This document classifies all 143 tools exposed by `mq-mcp/server.py` by what they are
+This document classifies all 144 tools exposed by `mq-mcp/server.py` by what they are
 allowed to do, what they cannot do, and which path resolver they use.
 
 ## Resolvers
