@@ -38,6 +38,7 @@ import codegraph_cochange
 import codegraph_lookup
 import codegraph_snapshot
 
+import openai
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
 from mcp import ClientSession, StdioServerParameters
@@ -658,6 +659,41 @@ def tool_result_failed(name: str, result: Any) -> bool:
         if payload.get("error_code") and payload.get("status") in ("FAIL", "UNAVAILABLE"):
             return True
     return False
+
+
+def find_api_error(exc: BaseException) -> "openai.APIError | None":
+    """Return the OpenAI API error inside ``exc``, unwrapping task groups.
+
+    A model call fails inside the MCP stdio and session task groups, so it
+    reaches the top level wrapped in nested ExceptionGroups.
+    """
+    if isinstance(exc, openai.APIError):
+        return exc
+    for sub in getattr(exc, "exceptions", ()) or ():
+        found = find_api_error(sub)
+        if found is not None:
+            return found
+    return None
+
+
+def describe_api_error(exc: "openai.APIError") -> str:
+    """One line an operator can act on, instead of a traceback."""
+    if isinstance(exc, openai.APIConnectionError):
+        return f"Kunde inte nå OpenAI: {exc}"
+    if isinstance(exc, openai.AuthenticationError):
+        return "OpenAI nekade API-nyckeln (401) — kontrollera nyckeln i Keychain/.env."
+    code = getattr(exc, "code", None)
+    if getattr(exc, "type", None) == "insufficient_quota" or code in (
+        "insufficient_quota", "credit_balance_exhausted",
+    ):
+        return (
+            "OpenAI-kontot har slut på krediter — fyll på under "
+            "https://platform.openai.com/settings/organization/billing/"
+        )
+    status = getattr(exc, "status_code", None)
+    if isinstance(exc, openai.RateLimitError):
+        return "OpenAI rate limit (429) — vänta en stund och försök igen."
+    return f"OpenAI-fel {status or ''}: {getattr(exc, 'message', exc)}".replace("  ", " ")
 
 
 async def call_mcp_tool(session: ClientSession, name: str, raw_args: Optional[str]) -> str:
@@ -1487,6 +1523,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                             handle_goto_repo(repo_name)
                             continue
 
+                        turn_start = len(messages)
                         messages.append({"role": "user", "content": user_input})
 
                         if not QUIET_MODE and not interactive:
@@ -1513,6 +1550,15 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                 do_mode=do_mode,
                                 session=session,
                             )
+                        except openai.APIError as exc:
+                            # Drop the whole failed turn: a half tool round
+                            # (tool_calls without results) would make every
+                            # later request invalid.
+                            del messages[turn_start:]
+                            spinner.stop()
+                            out.write(f"\n{describe_api_error(exc)}\n")
+                            out.flush()
+                            continue
                         finally:
                             spinner.stop()
                             _SPINNER = None
@@ -1729,6 +1775,10 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nAvbrutet.")
     except Exception as exc:
+        api_error = find_api_error(exc)
+        if api_error is not None:
+            print(f"\n{describe_api_error(api_error)}")
+            sys.exit(1)
         if exc.__class__.__name__ == "ExceptionGroup":
             print("\nAvbrutet.")
         else:
