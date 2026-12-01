@@ -622,6 +622,22 @@ def to_openai_tools(mcp_tools: Any) -> list[ChatCompletionToolParam]:
     return openai_tools
 
 
+def reachable_tool_count(openai_tools: list[ChatCompletionToolParam]) -> int:
+    """Tools the model can call: direct functions plus those behind overflow.
+
+    len(openai_tools) is the number of OpenAI function slots, capped at 128,
+    not the number of MCP tools Bridget can reach.
+    """
+    count = 0
+    for tool in openai_tools:
+        function = tool["function"]
+        if function["name"] == "bridget_call_overflow_tool":
+            count += len(function["parameters"]["properties"]["name"]["enum"])  # type: ignore[index]
+        else:
+            count += 1
+    return count
+
+
 def content_to_text(content: Any) -> str:
     if not content:
         return ""
@@ -1391,7 +1407,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                         render_session_card(
                             chat_name,
                             model=model,
-                            tool_count=len(openai_tools),
+                            tool_count=reachable_tool_count(openai_tools),
                             project=project_name,
                             branch=project_branch,
                             color=chat_color,
@@ -1439,7 +1455,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_hud(
                                         project=project_name,
                                         branch=project_branch,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         context_percent=context_percent,
                                         model=model,
                                         color=chat_color,
@@ -1479,7 +1495,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_session_card(
                                         chat_name,
                                         model=model,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         project=project_name,
                                         branch=project_branch,
                                         color=chat_color,
@@ -1491,7 +1507,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_session_card(
                                         chat_name,
                                         model=model,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         project=project_name,
                                         branch=project_branch,
                                         color=chat_color,
