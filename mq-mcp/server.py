@@ -598,7 +598,9 @@ def edit_image(relative_path: str, action: str, value: int | None = None) -> str
 
 # --- REPO INTELLIGENCE TOOLS ---
 
-def run_repo_command(args: list[str], timeout: int = 20) -> str:
+def run_repo_command(
+    args: list[str], timeout: int = 20, *, tool_name: str = "run_repo_command"
+) -> str:
     """Run a safe read-only command inside the repository root."""
     try:
         process = subprocess.run(
@@ -618,7 +620,7 @@ def run_repo_command(args: list[str], timeout: int = 20) -> str:
             output = f"Command exited with code {process.returncode} and produced no output."
         return output.strip()
     except Exception as exc:
-        return f"Command failed: {exc}"
+        return f"{tool_name} failed: {exc}"
 
 
 @mcp.tool()
@@ -668,7 +670,7 @@ def search_repo(query: str, glob: str | None = None) -> str:
     if glob:
         args.extend(["--", glob])
 
-    result = run_repo_command(args)
+    result = run_repo_command(args, tool_name="search_repo")
 
     if "Command exited with code 1" in result:
         return f"No matches found for: {query}"
@@ -679,8 +681,12 @@ def search_repo(query: str, glob: str | None = None) -> str:
 @mcp.tool()
 def git_status() -> str:
     """Show current git branch, status, and latest commit. Read-only."""
-    status = run_repo_command(["git", "status", "--short", "--branch"])
-    latest = run_repo_command(["git", "log", "--oneline", "-5"])
+    status = run_repo_command(["git", "status", "--short", "--branch"], tool_name="git_status")
+    if status.startswith("git_status failed:"):
+        return status
+    latest = run_repo_command(["git", "log", "--oneline", "-5"], tool_name="git_status")
+    if latest.startswith("git_status failed:"):
+        return latest
 
     return f"""Git status:
 
@@ -705,7 +711,7 @@ def git_diff(relative_path: str | None = None) -> str:
         except Exception as exc:
             return f"Invalid path: {exc}"
 
-    result = run_repo_command(args)
+    result = run_repo_command(args, tool_name="git_diff")
 
     if "produced no output" in result:
         return "No diff."
@@ -737,7 +743,7 @@ def release_gate_run(repo: str = ".", target: str = "v1.4.0", test_command: str 
             "target": target,
             "status": "blocked",
             "score": 0,
-            "blockers": [f"Release Gate v2 failed: {exc}"],
+            "blockers": [f"release_gate_run failed: {exc}"],
             "warnings": [],
             "next_actions": ["Fix Release Gate v2 invocation and rerun."],
             "checks": [],
@@ -803,7 +809,7 @@ def update_repo_file(relative_path: str, old_text: str, new_text: str) -> str:
 
         target.write_text(updated, encoding="utf-8")
 
-        diff = run_repo_command(["git", "diff", "--", str(rel)])
+        diff = run_repo_command(["git", "diff", "--", str(rel)], tool_name="update_repo_file")
 
         return f"""Updated {relative_path}
 
@@ -830,7 +836,7 @@ def validate_project() -> str:
     if not script.is_file():
         return "Validation path exists but is not a file: scripts/validate.sh"
 
-    return run_repo_command(["bash", str(script)], timeout=60)
+    return run_repo_command(["bash", str(script)], timeout=60, tool_name="validate_project")
 
 
 @mcp.tool()
@@ -1560,10 +1566,10 @@ def take_screenshot(output_path: str = "") -> str:
             capture_output=True, text=True, check=False, timeout=10,
         )
         if result.returncode != 0:
-            return f"screencapture failed: {result.stderr.strip()}"
+            return f"take_screenshot failed: {result.stderr.strip()}"
         return f"Screenshot saved: {dest}"
     except Exception as exc:
-        return f"Could not take screenshot: {exc}"
+        return f"take_screenshot failed: {exc}"
 
 
 @mcp.tool()
@@ -2756,7 +2762,7 @@ def review_file(relative_path: str, mode: str = "comment", deep: bool = False, r
                 output = result.output
                 findings = result.findings
             except Exception as exc:
-                return f"review_file failed (deep mode): {exc}"
+                return f"review_file failed: (deep mode) {exc}"
 
             if not output:
                 return "No review output."
@@ -2907,7 +2913,7 @@ def review_file(relative_path: str, mode: str = "comment", deep: bool = False, r
 
             return f"{output}\n\n{_context_provenance_block(review_context)}"
     except Exception as exc:
-        return f"review_file failed (API call): {exc}"
+        return f"review_file failed: (API call) {exc}"
 
 
 _GENERATED_CONTEXT_FILES = (
@@ -3481,7 +3487,11 @@ def validate_orchestration_contract() -> str:
                                             and _attr.value.id == "mcp"
                                         ):
                                             _old_tools.add(_n.name)
-                            _added_tools = sorted(registered_tools - _old_tools)
+                            # Include tools already documented in a working-tree update.
+                            _documented_tools = set(_re.findall(
+                                r"`([a-z_][a-z_0-9]*)`", contract_path.read_text(encoding="utf-8")
+                            ))
+                            _added_tools = sorted(registered_tools - _old_tools - _documented_tools)
                             _removed_tools = sorted(_old_tools - registered_tools)
                             _delta_known = True
                 except Exception:
@@ -3610,21 +3620,50 @@ def validate_orchestration_contract() -> str:
         passes.append("[PASS] All Class D tools have subprocess:true")
 
     # — 6. Error prefix consistency —
-    # Accepts: "{tool_name} failed:" OR "{tool_name} failed ({qualifier}):"
-    # Excludes: helper functions like run_repo_command (matched by "Command failed")
-    _VALID_ERR = _re.compile(r"[a-z_]+ failed[\s:(]")
-    _SKIP_ERR = _re.compile(r"^Command failed|validate_orchestration_contract failed")
-    tool_returns = _re.findall(r'return\s+f?"([^"]{5,80})"', server_text)
-    bad_prefixes = [
-        r for r in tool_returns
-        if "failed" in r.lower()
-        and not _VALID_ERR.match(r)
-        and not _SKIP_ERR.match(r)
-    ]
+    # Inspect returned string literals, including dict/list error payloads.
+    # AST avoids treating interpolated variables such as {failed} as messages.
+    bad_prefixes: list[str] = []
+    for function in tree.body:
+        if not isinstance(function, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
+            continue
+        for returned in _ast.walk(function):
+            if not isinstance(returned, _ast.Return) or returned.value is None:
+                continue
+            for value in _ast.walk(returned.value):
+                if not isinstance(value, (_ast.Constant, _ast.JoinedStr)):
+                    continue
+                if isinstance(value, _ast.Constant):
+                    # JoinedStr constants are checked as part of the full f-string.
+                    if not isinstance(value.value, str):
+                        continue
+                    message = value.value
+                else:
+                    message = "".join(
+                        part.value if isinstance(part, _ast.Constant)
+                        else "{" + _ast.unparse(part.value) + "}"
+                        for part in value.values
+                    )
+                if not _re.search(r"\bfailed\s*(?:\([^)]*\))?:", message, _re.I):
+                    continue
+                # The dynamic helper forwards the caller's exact tool name.
+                expected = (
+                    "build_repo_context" if function.name == "_build_target_repo_context"
+                    else function.name
+                ) + " failed:"
+                if message.startswith((expected, "{tool_name} failed:")):
+                    continue
+                # Literal fragments within f-strings are not complete messages.
+                if isinstance(value, _ast.Constant) and any(
+                    isinstance(parent, _ast.JoinedStr) and value in parent.values
+                    for parent in _ast.walk(returned.value)
+                ):
+                    continue
+                bad_prefixes.append(f"  {function.name}:{value.lineno}: {message}")
     if bad_prefixes:
         findings.append(
             "[WARN] mq-mcp/server.py\n"
-            f"{len(bad_prefixes)} error return(s) don't use the '{{tool_name}} failed:' prefix pattern."
+            f"{len(bad_prefixes)} error return(s) don't use the '{{tool_name}} failed:' prefix pattern.\n"
+            + "\n".join(bad_prefixes)
         )
     else:
         passes.append("[PASS] Error return prefix pattern is consistent")
@@ -3650,6 +3689,10 @@ def validate_orchestration_contract() -> str:
         "bootstrap_learning_memory", "learn_from_diff", "learn_from_review",
         "bootstrap_semantic_memory", "store_semantic_memory",
         "update_repo_file", "edit_image", "take_screenshot", "set_clipboard",
+        # Explicit writes invoked on demand, never automatic profile defaults.
+        "brain_record_decision", "brain_record_review", "brain_record_session",
+        "brain_record_learning", "brain_promote_learning", "learn_inbox_drop",
+        "learn_queue_from_last_review", "mq_feedback_run", "mq_route_shadow",
     }
     uncovered = sorted(
         t for t in class_c_tools
@@ -4131,7 +4174,7 @@ def review_diff(mode: str = "comment", deep: bool = False, receipt: bool = False
         )
         changed = [f.strip() for f in proc.stdout.splitlines() if f.strip()]
     except Exception as exc:
-        return f"review_diff failed (git diff): {exc}"
+        return f"review_diff failed: (git diff) {exc}"
 
     if not changed:
         try:
@@ -4289,7 +4332,7 @@ def risk_review_file(relative_path: str, mode: str = "security", receipt: bool =
         )
         raw = response.choices[0].message.content or ""
     except Exception as exc:
-        return f"risk_review_file failed (API call): {exc}"
+        return f"risk_review_file failed: (API call) {exc}"
 
     if not raw:
         return "No review output."
@@ -4512,7 +4555,7 @@ def risk_review_diff(mode: str = "security", receipt: bool = False) -> str | dic
         )
         changed = [f.strip() for f in proc.stdout.splitlines() if f.strip()]
     except Exception as exc:
-        return f"risk_review_diff failed (git diff): {exc}"
+        return f"risk_review_diff failed: (git diff) {exc}"
 
     if not changed:
         try:
@@ -6220,7 +6263,7 @@ def zephyr_validate(file: str) -> str:
 
     output, rc = _run_zephyr(["validate", str(safe)])
     if rc not in (0, 1):
-        return f"zephyr_validate failed (exit {rc}):\n{output}"
+        return f"zephyr_validate failed: (exit {rc})\n{output}"
     return output or "zephyr validate returned no output."
 
 
@@ -6252,7 +6295,7 @@ def zephyr_review(file: str, template: str = "") -> str:
 
     output, rc = _run_zephyr(args)
     if rc not in (0, 1):
-        return f"zephyr_review failed (exit {rc}):\n{output}"
+        return f"zephyr_review failed: (exit {rc})\n{output}"
     return output or "zephyr review returned no output."
 
 
@@ -6273,7 +6316,7 @@ def zephyr_analyze(file: str) -> str:
 
     output, rc = _run_zephyr(["analyze", str(safe)])
     if rc not in (0, 1):
-        return f"zephyr_analyze failed (exit {rc}):\n{output}"
+        return f"zephyr_analyze failed: (exit {rc})\n{output}"
     return output or "zephyr analyze returned no output."
 
 
@@ -6295,7 +6338,7 @@ def zephyr_diff(file_a: str, file_b: str) -> str:
 
     output, rc = _run_zephyr(["diff", str(safe_a), str(safe_b)])
     if rc not in (0, 1):
-        return f"zephyr_diff failed (exit {rc}):\n{output}"
+        return f"zephyr_diff failed: (exit {rc})\n{output}"
     return output or "zephyr diff returned no output."
 
 

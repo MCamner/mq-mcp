@@ -65,6 +65,7 @@ Structured output that can be machine-parsed:
 * `detect_architecture_drift` — `[SEVERITY] location\nbody` blocks
 * `review_file` / `review_diff` / `review_repo` — `[SEVERITY] file:line\nbody` blocks
 * `validate_orchestration_contract` — `[PASS]` / `[FAIL]` / `[WARN]` lines
+* `review_patch` — `{"ok": true|false, ...}` JSON response
 
 ### Severity labels
 
@@ -326,8 +327,12 @@ The following are always true regardless of tool, caller, or configuration:
    are classified Class C or D. `write: true` is allowed for Class D subprocess
    tools when the subprocess may create local artifacts, such as diagnostic
    bundles.
-7. Class C learn/bootstrap tools may be intentionally profile-free because they
-   are user-invoked write operations, not automated profile defaults.
+7. Class C learn/bootstrap, brain writes, inbox writes, feedback runs and shadow
+   routing are intentionally profile-free: explicit user-invoked writes, never
+   automated profile defaults. This includes `learn_inbox_drop`,
+   `learn_queue_from_last_review`, `mq_feedback_run`, `mq_route_shadow`,
+   `brain_record_decision`, `brain_record_review`, `brain_record_session`,
+   `brain_record_learning` and `brain_promote_learning`.
 8. Every tool call is stateless with respect to prior calls — no implicit session
 
 These guarantees are verified by `validate_orchestration_contract` and
