@@ -36,7 +36,7 @@ Current project phase:
 
 ```text
 Released:  v2.4.0  Diff review and Bridget shortcuts (2026-11-15)
-On main:   nothing unreleased
+On main:   unreleased Bridget fixes #158, #160-#162 (CHANGELOG [Unreleased])
 Now:       nothing committed
 Next:      undecided — no further scope is committed
 Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
@@ -78,7 +78,7 @@ has actually been released.
 
 Completed foundation:
 
-* local MCP server with 143 tools across safety classes A–D and review engine tools
+* local MCP server with 144 tools across safety classes A–D and review engine tools
 * OpenAI/MCP bridge
 * repo-scoped file tools with path boundary enforcement
 * system resource tools
