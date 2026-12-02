@@ -20,7 +20,7 @@ Prompt: List the available MCP tools.
 👩 Bridget: Here are the available MCP tools:
 
 1.  tool_safety_report — returns the MCP tool safety classification
-2.  hal_repo_report — read-only mq-hal repo report (audit, brief, release-brief, repo-status, ci)
+2.  hal_repo_report — read-only mq-hal repo report (audit, brief, release-brief, repo-status, repo-status-json, ci)
 3.  list_local_repos — lists registered local repositories from MQ_MCP_LOCAL_REPOS
 4.  open_repo_terminal — opens a registered local repository in a new Terminal window
 5.  repo_signal_analyze — runs repo-signal analyze on a local repository (read-only)

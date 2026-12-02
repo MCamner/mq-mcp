@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+* README, `docs/TOOL_SAFETY.md` and `docs/demo.md` list the `repo-status-json`
+  mode of `hal_repo_report`, which the tool already supported.
+
 ## [2.4.1] - 2026-12-02
 
 ### Fixed
