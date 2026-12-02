@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* Bridget marks a tool call as failed when the tool returns an explicit error
+  but MCP `isError` is false: an exact `<tool> failed:` prefix, or a top-level
+  JSON envelope with `error`, `ok: false`, or `error_code` with status `FAIL` /
+  `UNAVAILABLE`. Prose that merely mentions an error is not matched. Repo
+  command errors are now prefixed with the calling tool's name, the
+  orchestration validator inspects returned strings and JSON payloads through
+  the AST instead of a regex scan, and `docs/ORCHESTRATION_CONTRACT.md` lists
+  the intentionally profile-free write tools (#158).
+* `bridget --chat` supports line editing: arrow keys, up/down history (in
+  memory only) and Ctrl-A/E work when stdin and stdout are terminals. Piped
+  input keeps the raw read path (#160).
+* An OpenAI API error no longer ends Bridget with a traceback. Out of credits,
+  rejected key (401), rate limit (429) and connection errors each print one
+  line. In `--chat` only the current turn ends and is removed from history;
+  one-shot runs exit 1 (#161).
+* Bridget's session card, `/status` and HUD show the number of tools the model
+  can reach (direct functions plus those behind
+  `bridget_call_overflow_tool`) instead of the OpenAI function slot count,
+  which is capped at 128 (#162).
+
 ## [2.4.0] - 2026-11-15
 
 ### Added
