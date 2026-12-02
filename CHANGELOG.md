@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-02
+
 ### Fixed
 
 * Bridget marks a tool call as failed when the tool returns an explicit error
