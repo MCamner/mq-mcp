@@ -1,17 +1,17 @@
 ---
 name: integration-stack-maintainer
-description: Use when working on mq-mcp integrations with mq-hal, repo-signal, MQ_MCP_LOCAL_REPOS, semantic repo analysis, global docs, or cross-repo workflows.
+description: Use when working on mq-mcp integrations with mq-hal, repo-signal, ums, zephyr-workbench, MQ_MCP_LOCAL_REPOS, the global command surface, or cross-repo workflows.
 ---
 
 # Integration Stack Maintainer
 
-Use this skill for the surrounding MQ ecosystem: `mq-mcp`, `mq-hal`, `repo-signal`, local repo registration, and global documentation.
+Use this skill for the surrounding MQ ecosystem: `mq-mcp`, `mq-hal`, `repo-signal`, local repo registration, and the global command surface.
 
 ## When to use
 
 * Working on mq-mcp integration with mq-hal, repo-signal, or configured local repos
 * Changing `MQ_MCP_LOCAL_REPOS`, `MQ_MCP_ALLOWED_PATHS`, or cross-repo tool behavior
-* Maintaining global docs, semantic packs, or ecosystem documentation
+* Keeping `docs/global/GLOBAL_COMMAND_SURFACE.md` in step with integration tools
 * Adding or debugging integration smoke checks
 
 ## When not to use
@@ -19,6 +19,7 @@ Use this skill for the surrounding MQ ecosystem: `mq-mcp`, `mq-hal`, `repo-signa
 * Adding new standalone MCP tools — use `mcp-tool-safety-maintainer`
 * Changing Bridget or bridge.py behavior — use `bridget-bridge-maintainer`
 * Review engine changes — use `review-runtime-maintainer`
+* Semantic packs, vector context, or the other `docs/global/` files — use `semantic-memory-maintainer`
 
 ## Evals
 
@@ -52,15 +53,8 @@ Integration tool families (`hal_*`, `repo_signal_*`, `ums_*`, `zephyr_*`, plus `
 * `docs/integration.md`
 * `docs/integration.html`
 * `docs/global/GLOBAL_COMMAND_SURFACE.md`
-* `docs/global/GLOBAL_ARCHITECTURE_NOTES.md`
-* `docs/global/GLOBAL_REPO_MAP.md`
-* `docs/global/GLOBAL_VECTOR_STORE_POLICY.md`
-* `VECTOR_CONTEXT.md`
 * `scripts/check-integration-docs.sh`
 * `scripts/check-integration-smoke.sh`
-* `scripts/build_semantic_memory_pack.sh`
-* `scripts/upload_semantic_memory.py`
-* `scripts/upload_vector_pack.py`
 
 ## Environment Contracts
 
@@ -88,14 +82,6 @@ When adding or changing an integration:
 ./scripts/check-bridge-tool-discovery.sh
 uv --directory mq-mcp run python bridge.py --tools
 ```
-
-For semantic memory work:
-
-```bash
-./scripts/build_semantic_memory_pack.sh
-```
-
-Run upload scripts only when the user explicitly asks and credentials/config are present.
 
 ## Output Standard
 
