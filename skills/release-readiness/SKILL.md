@@ -188,6 +188,19 @@ gh release view vX.Y.Z           # published, notes == the CHANGELOG section
 git status --short                # empty
 ```
 
+### Gotchas
+
+- `parity` and `validate` both run on `macos-latest`. Either can wait for a
+  runner and then show `fail` at about 15m. Check
+  `gh run view <id> --json jobs`: conclusion `cancelled` with `steps: []` means
+  no runner, not a code failure. Rerun with `gh run rerun <id>`; it may take
+  more than one rerun. Both checks are required, so the PR stays BLOCKED until
+  one passes. `gh event listen` can exit early; poll `gh pr checks` instead.
+- Green local tests do not prove subprocess tools work in the launchd service
+  `se.mq.mcp`, which has a narrower `PATH` and runs from a separate checkout.
+  For releases that change subprocess-backed tools, verify over HTTP after
+  deploying (see `mcp-tool-safety-maintainer`).
+
 ### Which release-check
 
 `./release-check.sh` at the root is read-only and conforms to
