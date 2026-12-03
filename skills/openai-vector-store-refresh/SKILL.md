@@ -1,6 +1,6 @@
 ---
 name: openai-vector-store-refresh
-description: Check, refresh, and verify OpenAI vector stores for MQ repos, especially macos-scripts semantic repository memory; use for Codex or Claude sessions that need safe vector-store updates.
+description: Check, refresh, and verify OpenAI vector stores for an MQ repo's semantic repository memory; use for Codex or Claude sessions that need safe vector-store updates.
 ---
 
 # OpenAI Vector Store Refresh
