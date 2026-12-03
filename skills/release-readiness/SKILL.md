@@ -65,11 +65,14 @@ Block release on:
 
 ## Verification
 
-Run:
+Run the read-only readiness gate:
 
 ```bash
-./scripts/release-check.sh
+./release-check.sh
 ```
+
+`./scripts/release-check.sh` is the full gate and also exports the tool
+registry into `generated/` (a write); see "Which release-check" below.
 
 If that is too broad for the current change, use:
 
