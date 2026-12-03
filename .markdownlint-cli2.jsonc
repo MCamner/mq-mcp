@@ -16,6 +16,10 @@
     ".claude/**",
     ".agents/**",
     // GitHub issue forms intentionally use bold labels and bare fences.
-    ".github/ISSUE_TEMPLATE/**"
+    ".github/ISSUE_TEMPLATE/**",
+    // Fragment appended to AGENTS.md by mqobsidian's generate-agents-md.py
+    // --extension, which requires it to start with "## Local Extension".
+    // It is linted as part of AGENTS.md, not as a standalone file.
+    ".mq/agents-local-extension.md"
   ]
 }
