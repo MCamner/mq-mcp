@@ -102,6 +102,27 @@ uv --directory mq-mcp run pytest ../tests/test_server_safety.py ../tests/test_al
 uv --directory mq-mcp run python bridge.py --tools
 ```
 
+## Gotchas
+
+* Tests run with your shell `PATH`; the launchd service `se.mq.mcp` (port 8765)
+  does not. Its default `PATH` lacks `/opt/homebrew/bin`, `~/.local/bin` and
+  `~/bin`, so a subprocess tool that passes every test can return
+  `uv-unavailable` or `mq-hal not found` in production. Verify new or changed
+  subprocess tools over HTTP against `http://127.0.0.1:8765/mcp`, not only
+  in-process.
+* The `mcp__mq-mcp__*` tools inside Claude Code are a separate stdio server
+  started with the session from the working checkout. They are not the launchd
+  service and may run older or pre-merge code. A result from them proves
+  nothing about the deployed server.
+* The launchd service runs from a separate checkout (`~/mq-mcp-main`), not this
+  working tree. After merging, update that checkout and restart with
+  `launchctl kickstart -k gui/$(id -u)/se.mq.mcp`; environment changes in the
+  plist need bootout/bootstrap.
+* `hal_repo_report` modes must map to a real `case`-dispatched subcommand in
+  the mq-hal CLI wrapper. Free-text intents reject `--repo` and silently fall
+  back to the default repo. Fix missing modes in mq-hal, not by sending prompt
+  text.
+
 ## Review Standard
 
 Lead with safety regressions, path escapes, undocumented tool behavior, stale tool counts, missing tests, and subprocess risks. Treat documentation drift as a bug because the tool surface is user-facing.
