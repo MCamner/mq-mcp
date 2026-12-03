@@ -46,14 +46,16 @@ Primary surfaces:
 - `mq-mcp/server.py` for FastMCP tools, HTTP routes, path resolvers, subprocess boundaries, and safety-critical behavior
 - `mq-mcp/bridge.py` for Bridget, OpenAI tool calling, tool discovery, search modes, local image personality, and voice hooks
 - `mq-mcp/ask.py` and `mq-mcp/bridget_voice.py` for local ask/voice behavior
-- `scripts/validate.sh` and `scripts/release-check.sh` for validation and release readiness
+- `scripts/validate.sh` for validation; the root `./release-check.sh` (read-only) for
+  release readiness. `scripts/release-check.sh` also exports the tool registry (a write)
 - `docs/TOOL_SAFETY.md`, `SAFETY_MODEL.md`, and `docs/security.md` for tool safety policy
 - `docs/integration.md`, `docs/global/`, and `VECTOR_CONTEXT.md` for the wider MQ ecosystem
 - `tests/` for path safety, Bridget behavior, image behavior, and voice behavior
 
 ## First Inspection
 
-Always start with:
+The tree is CodeGraph-indexed: use `codegraph_explore` before `rg`/`sed` to
+locate code (see Source Intelligence in AGENTS.md). Then:
 
 ```bash
 git status --short
