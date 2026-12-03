@@ -20,7 +20,6 @@
       "Bash(python -m py_compile mq-mcp/server.py)",
       "Bash(python -m py_compile mq-mcp/server.py review_engine/repo_context_builder.py)",
       "Bash(python -m mypy server.py --ignore-missing-imports)",
-      "Bash(python3 -c ' *)",
       "Bash(python3 -c \"import json,sys; t=json.load\\(sys.stdin\\)['tools'][-1]; print\\(json.dumps\\(t, indent=2\\)\\)\")",
       "Bash(python review_engine/review_router.py)",
       "Bash(python review_engine/review_router.py mq-mcp/server.py)",
@@ -32,7 +31,6 @@
       "Bash(python -m py_compile review_engine/multi_pass_reviewer.py)",
       "Bash(python review_engine/drift_detector.py)",
       "Bash(python -c \"from review_engine.drift_detector import DriftDetector; d = DriftDetector\\(\\); print\\(d.format_report\\(d.detect\\(\\)\\)\\)\")",
-      "Bash(python -c ' *)",
       "Bash(python3)",
       "Bash(python review_engine/callgraph_builder.py)",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); keys=list\\(d.keys\\(\\)\\)[:3]; [print\\(k, '->', repr\\(d[k]\\)[:100]\\) for k in keys]\")",
@@ -94,6 +92,19 @@
       "Bash(rm -rf*)",
       "Bash(rm -fr*)",
       "Bash(rm -r *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/claude-stop-gate.sh",
+            "timeout": 300
+          }
+        ]
+      }
     ]
   }
 }
