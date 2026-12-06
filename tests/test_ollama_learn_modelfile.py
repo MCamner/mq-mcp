@@ -44,3 +44,4 @@ def test_mq_learn_modelfile_defines_grounding_confidence_and_pattern_types():
 def test_mq_learn_recipe_uses_the_consolidated_local_model():
     text = MODELFILE.read_text(encoding="utf-8")
     assert text.splitlines()[0] == "FROM qwen3.5:9b"
+    assert "PARAMETER num_ctx 16384" in text.splitlines()
