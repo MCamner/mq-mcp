@@ -55,6 +55,7 @@ def test_native_review_disables_thinking_and_requires_complete_output(monkeypatc
     payload = json.loads(opened.call_args.args[0].data)
     assert payload["think"] is False
     assert payload["options"]["num_predict"] == 100
+    assert payload["options"]["num_ctx"] == 16384
     assert result.choices[0].message.content == "OK"
     response.__enter__.return_value.read.return_value = b'{"done":true,"done_reason":"length","message":{"content":"partial"}}'
     with pytest.raises(ValueError, match="incomplete"):

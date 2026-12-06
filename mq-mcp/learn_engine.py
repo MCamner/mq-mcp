@@ -650,7 +650,7 @@ def ollama_learn_extract(
         "think": False,
         "format": LEARN_EXTRACTION_SCHEMA,
         "stream": False,
-        "options": {"temperature": 0.1, "top_p": 0.8, "repeat_penalty": 1.1, "num_ctx": 4096, "num_predict": 700, "seed": 42},
+        "options": {"temperature": 0.1, "top_p": 0.8, "repeat_penalty": 1.1, "num_ctx": 16384, "num_predict": 700, "seed": 42},
     }
 
     try:
@@ -717,7 +717,7 @@ def learn_extract_pattern(
             "temperature": 0.1,
             "top_p": 0.8,
             "repeat_penalty": 1.1,
-            "num_ctx": 4096,
+            "num_ctx": 16384,
             "num_predict": 700,
             "seed": 42,
         },
