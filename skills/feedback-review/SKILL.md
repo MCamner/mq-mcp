@@ -26,14 +26,14 @@ activation policy.
 
 ## Tool routing
 
-- Health/coverage → \`mq_feedback_status\`
-- One experiment chain → \`mq_feedback_inspect\`
-- Latest stored comparison → \`mq_feedback_compare\`
-- Aggregate evidence → \`mq_feedback_report\`
-- Candidate list → \`mq_feedback_candidates\`
-- Explicit bounded experiment → \`mq_feedback_run\`
+- Health/coverage → `mq_feedback_status`
+- One experiment chain → `mq_feedback_inspect`
+- Latest stored comparison → `mq_feedback_compare`
+- Aggregate evidence → `mq_feedback_report`
+- Candidate list → `mq_feedback_candidates`
+- Explicit bounded experiment → `mq_feedback_run`
 
-The first five are read-only. \`mq_feedback_run\` records local runtime evidence,
+The first five are read-only. `mq_feedback_run` records local runtime evidence,
 so it remains separately safety-classified and must not be treated as a
 read-only lookup.
 
@@ -41,8 +41,8 @@ read-only lookup.
 
 - mq-agent owns experiment collection, comparison contracts, verdicts and
   candidates.
-- mq-mcp owns only the MCP adapter in \`mq-mcp/feedback_bridge.py\` and the tool
-  registrations in \`mq-mcp/server.py\`.
+- mq-mcp owns only the MCP adapter in `mq-mcp/feedback_bridge.py` and the tool
+  registrations in `mq-mcp/server.py`.
 - mqobsidian owns durable memory scoring/review/promotion.
 - Clients such as Codex and Claude consume the same MCP tools and must see the
   same underlying evidence.

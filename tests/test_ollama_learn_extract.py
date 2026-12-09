@@ -213,4 +213,7 @@ def test_dry_run_sends_original_learning_system_contract():
     assert payload["model"] == "qwen3.5:9b"
     assert payload["think"] is False
     assert payload["options"]["top_p"] == 0.8
+    # One context size for every qwen3.5:9b caller: the first request after a
+    # cold load fixes it for all of them (mq-image, review, learn).
+    assert payload["options"]["num_ctx"] == 16384
     assert payload["options"]["repeat_penalty"] == 1.1

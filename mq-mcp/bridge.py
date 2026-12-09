@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +38,7 @@ import codegraph_cochange
 import codegraph_lookup
 import codegraph_snapshot
 
+import openai
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam, ChatCompletionToolParam
 from mcp import ClientSession, StdioServerParameters
@@ -156,7 +158,22 @@ def _ask_tty(prompt: str) -> str:
             tty.close()
 
 
-def read_operator_line(stream: Any, out: Any) -> str | None:
+def readline_prompt(label: str) -> tuple[str, str]:
+    """Split ``label`` for input(): leading newlines, then the readline prompt.
+
+    readline measures the prompt to redraw the line on history recall, so
+    color codes are wrapped in \\001/\\002 (zero width) and the leading
+    newlines are written separately — a newline inside the prompt breaks the
+    redraw on libedit.
+    """
+    body = label.lstrip("\n")
+    lead = label[: len(label) - len(body)]
+    return lead, re.sub(r"(\x1b\[[0-9;]*m)", "\x01\\1\x02", body)
+
+
+def read_operator_line(
+    stream: Any, out: Any, prompt: str | None = None
+) -> str | None:
     """Read one operator turn from ``stream``.
 
     ``None`` means the session is over — end of input, or Ctrl-C at the
@@ -168,9 +185,18 @@ def read_operator_line(stream: Any, out: Any) -> str | None:
     REPL sits inside two nested task groups: an escaping UnicodeDecodeError
     surfaced as an ExceptionGroup traceback and took the whole bridge with it,
     over a byte the operator could simply have retyped.
+
+    With ``prompt`` the turn is read through input() instead, which gives
+    line editing and history when the readline module is loaded. Raw
+    readline() leaves the terminal echoing arrow keys as ``^[[A``.
     """
     try:
-        line = stream.readline()
+        if prompt is not None:
+            line = input(prompt) + "\n"
+        else:
+            line = stream.readline()
+    except EOFError:
+        return None
     except KeyboardInterrupt:
         return None
     except UnicodeDecodeError:
@@ -596,6 +622,22 @@ def to_openai_tools(mcp_tools: Any) -> list[ChatCompletionToolParam]:
     return openai_tools
 
 
+def reachable_tool_count(openai_tools: list[ChatCompletionToolParam]) -> int:
+    """Tools the model can call: direct functions plus those behind overflow.
+
+    len(openai_tools) is the number of OpenAI function slots, capped at 128,
+    not the number of MCP tools Bridget can reach.
+    """
+    count = 0
+    for tool in openai_tools:
+        function = tool["function"]
+        if function["name"] == "bridget_call_overflow_tool":
+            count += len(function["parameters"]["properties"]["name"]["enum"])  # type: ignore[index]
+        else:
+            count += 1
+    return count
+
+
 def content_to_text(content: Any) -> str:
     if not content:
         return ""
@@ -633,6 +675,41 @@ def tool_result_failed(name: str, result: Any) -> bool:
         if payload.get("error_code") and payload.get("status") in ("FAIL", "UNAVAILABLE"):
             return True
     return False
+
+
+def find_api_error(exc: BaseException) -> "openai.APIError | None":
+    """Return the OpenAI API error inside ``exc``, unwrapping task groups.
+
+    A model call fails inside the MCP stdio and session task groups, so it
+    reaches the top level wrapped in nested ExceptionGroups.
+    """
+    if isinstance(exc, openai.APIError):
+        return exc
+    for sub in getattr(exc, "exceptions", ()) or ():
+        found = find_api_error(sub)
+        if found is not None:
+            return found
+    return None
+
+
+def describe_api_error(exc: "openai.APIError") -> str:
+    """One line an operator can act on, instead of a traceback."""
+    if isinstance(exc, openai.APIConnectionError):
+        return f"Kunde inte nå OpenAI: {exc}"
+    if isinstance(exc, openai.AuthenticationError):
+        return "OpenAI nekade API-nyckeln (401) — kontrollera nyckeln i Keychain/.env."
+    code = getattr(exc, "code", None)
+    if getattr(exc, "type", None) == "insufficient_quota" or code in (
+        "insufficient_quota", "credit_balance_exhausted",
+    ):
+        return (
+            "OpenAI-kontot har slut på krediter — fyll på under "
+            "https://platform.openai.com/settings/organization/billing/"
+        )
+    status = getattr(exc, "status_code", None)
+    if isinstance(exc, openai.RateLimitError):
+        return "OpenAI rate limit (429) — vänta en stund och försök igen."
+    return f"OpenAI-fel {status or ''}: {getattr(exc, 'message', exc)}".replace("  ", " ")
 
 
 async def call_mcp_tool(session: ClientSession, name: str, raw_args: Optional[str]) -> str:
@@ -1282,6 +1359,17 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
 
     try:
         interactive = bool(getattr(sys.stdin, 'isatty', lambda: False)())
+        # Line editing needs a terminal on both ends: input() reads stdin and
+        # readline draws the prompt on stdout. Importing readline is what turns
+        # it on for input(); history stays in memory for this session only.
+        line_editing = interactive and bool(
+            getattr(sys.stdout, 'isatty', lambda: False)()
+        )
+        if line_editing:
+            try:
+                import readline  # noqa: F401
+            except ImportError:
+                line_editing = False
         chat_name = prompt_chat_name(
             sys.stdin, out, interactive=interactive, read_line=read_operator_line
         )
@@ -1319,7 +1407,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                         render_session_card(
                             chat_name,
                             model=model,
-                            tool_count=len(openai_tools),
+                            tool_count=reachable_tool_count(openai_tools),
                             project=project_name,
                             branch=project_branch,
                             color=chat_color,
@@ -1367,22 +1455,24 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_hud(
                                         project=project_name,
                                         branch=project_branch,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         context_percent=context_percent,
                                         model=model,
                                         color=chat_color,
                                     )
                                 )
-                            out.write(
-                                chat_prompt_label(
-                                    chat_name,
-                                    interactive=interactive,
-                                    quiet=QUIET_MODE,
-                                    color=chat_color,
-                                )
+                            label = chat_prompt_label(
+                                chat_name,
+                                interactive=interactive,
+                                quiet=QUIET_MODE,
+                                color=chat_color,
                             )
+                            prompt = None
+                            if line_editing:
+                                label, prompt = readline_prompt(label)
+                            out.write(label)
                             out.flush()
-                            turn = read_operator_line(sys.stdin, out)
+                            turn = read_operator_line(sys.stdin, out, prompt=prompt)
                             if turn is None:  # EOF / Ctrl-D / Ctrl-C
                                 out.write("\nHej då.\n")
                                 out.flush()
@@ -1405,7 +1495,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_session_card(
                                         chat_name,
                                         model=model,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         project=project_name,
                                         branch=project_branch,
                                         color=chat_color,
@@ -1417,7 +1507,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                     render_session_card(
                                         chat_name,
                                         model=model,
-                                        tool_count=len(openai_tools),
+                                        tool_count=reachable_tool_count(openai_tools),
                                         project=project_name,
                                         branch=project_branch,
                                         color=chat_color,
@@ -1449,6 +1539,7 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                             handle_goto_repo(repo_name)
                             continue
 
+                        turn_start = len(messages)
                         messages.append({"role": "user", "content": user_input})
 
                         if not QUIET_MODE and not interactive:
@@ -1475,6 +1566,15 @@ async def run_chat(model: str, do_mode: bool, initial_prompt: str = "") -> None:
                                 do_mode=do_mode,
                                 session=session,
                             )
+                        except openai.APIError as exc:
+                            # Drop the whole failed turn: a half tool round
+                            # (tool_calls without results) would make every
+                            # later request invalid.
+                            del messages[turn_start:]
+                            spinner.stop()
+                            out.write(f"\n{describe_api_error(exc)}\n")
+                            out.flush()
+                            continue
                         finally:
                             spinner.stop()
                             _SPINNER = None
@@ -1691,6 +1791,10 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nAvbrutet.")
     except Exception as exc:
+        api_error = find_api_error(exc)
+        if api_error is not None:
+            print(f"\n{describe_api_error(api_error)}")
+            sys.exit(1)
         if exc.__class__.__name__ == "ExceptionGroup":
             print("\nAvbrutet.")
         else:

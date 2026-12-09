@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   parity:
-    runs-on: macos-latest
+    # Pin Intel while hosted macOS ARM runners have capacity constraints.
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4

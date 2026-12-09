@@ -1,6 +1,6 @@
 ---
 name: docs-maintainer
-description: Use when keeping mq-mcp README, GitHub Pages docs, installation guides, demo docs, safety docs, tool docs, changelog, roadmap, or semantic docs consistent with code.
+description: Use when keeping mq-mcp README, GitHub Pages docs, installation guides, demo docs, safety docs, tool docs, changelog, or roadmap consistent with code.
 ---
 
 # Docs Maintainer
@@ -17,7 +17,7 @@ Keep mq-mcp documentation accurate because docs are part of the safety boundary.
 
 * Changing MCP tool behavior — use `mcp-tool-safety-maintainer`
 * Changing the review engine — use `review-runtime-maintainer`
-* Semantic memory or vector store updates — use `semantic-memory-maintainer`
+* Semantic memory, `docs/semantic-index/` or vector store updates — use `semantic-memory-maintainer`
 * Product positioning or README launch polish — use the `repo_signal_positioning` and `repo_signal_suggest` MCP tools
 
 ## Evals
@@ -50,7 +50,6 @@ Check the relevant docs in this order:
 * `docs/demo.md`
 * `docs/integration.md`
 * `TOOL_INDEX.md`
-* `docs/semantic-index/mcp-tools-map.md`
 * `docs/global/`
 * `CHANGELOG.md`
 * `ROADMAP.md`

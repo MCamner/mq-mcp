@@ -42,24 +42,21 @@ Stop reading as soon as the task is grounded.
 
 ## Low-Token Rules
 
-* Prefer task packs and agent views over full notes.
-* Prefer hot/index over pattern notes.
-* Do not scan the whole vault by default.
-* Do not open multiple pattern notes unless clearly needed.
-* Summarize instead of replaying long note bodies.
+- Prefer task packs and agent views over full notes.
+- Prefer hot/index over pattern notes.
+- Do not scan the whole vault or several pattern notes by default.
+- Summarize instead of replaying note bodies.
 
 ## Rules
 
-* Do not duplicate logic owned by another MQ repo.
-* Prefer JSON contracts over free-text coupling.
-* Keep repo boundaries explicit.
-* Use `mqobsidian` only as durable memory, not runtime truth.
-* Verify current code behavior, tests, contracts, and CLI behavior in this repo.
+- Do not duplicate logic owned by another MQ repo.
+- Prefer JSON contracts over free-text coupling.
+- Keep repo boundaries explicit; use `mqobsidian` as memory, not runtime truth.
+- Verify current code, tests, contracts, and CLI behavior in this repo.
 
 ## Durable Memory
 
-MQ-stack memory lives in `mqobsidian`. Use generated context packs before
-reading large docs.
+MQ-stack memory lives in `mqobsidian`; use context packs before large docs.
 
 `mqobsidian` is durable memory, not live runtime truth. If the task depends on
 current code behavior, tests, contracts, CLI behavior, or runtime state, verify
@@ -67,8 +64,7 @@ in this repo before making claims.
 
 ## Observation Emission
 
-After evidence-backed work reveals a reusable pattern, workflow, convention, or
-review finding, emit one observation:
+After evidence-backed work reveals a reusable pattern or finding, emit one observation:
 
 ```bash
 uv --directory ${MQ_OBSIDIAN_DIR:-$HOME/mqobsidian}/memory run python commands/emit_observation.py \
@@ -83,38 +79,71 @@ Do not emit secrets, private paths, raw logs, chain-of-thought, or unevidenced o
 
 ## Source Intelligence
 
-If `.codegraph/` exists, prefer CodeGraph for source-structure questions before
-broad file scans: symbol lookup, callers/callees, impact analysis, code-flow.
+If `.codegraph/` exists, use CodeGraph MCP before broad scans:
+`codegraph_explore` first; use node/callers/callees/impact as the task requires.
+Treat returned source as read; use targeted reads only for missing, stale, or
+unsupported detail. Use `mqobsidian` for durable memory and repo boundaries.
 
-Do not use CodeGraph as durable MQ memory. Use `mqobsidian` context packs and
-cards for memory, repo boundaries, and prior verified work.
+## MQ Model Routing
+
+Before a non-trivial change, call `mq_route_inspect`; for cross-repo work also
+call `mq_context_pack`. Treat `mq_route_shadow` only as advisory evidence.
+Codex or Claude stays authoritative for medium/high-risk work. Verify against
+repo code/tests and escalate when the router reports an escalation condition.
 
 ## Writing Rules
 
 When creating notes, summaries, or exports:
 
-* separate facts, interpretation, and recommendation
-* keep outputs compact
-* preserve timestamps and provenance when relevant
-* prefer links over duplicated prose
-* avoid raw dumps
+- separate facts, interpretation, and recommendation
+- keep outputs compact; preserve timestamps and provenance when relevant
+- prefer links over duplicated prose
+- avoid raw dumps
 
 Do not store or copy secrets, tokens, internal hostnames, raw enterprise logs,
 or machine-specific private paths.
 
 ## MQ Skills
 
-Repo-local skills live under `.agents/skills/` (Codex) and `.claude/skills/`
-(Claude Code). Route by each skill's frontmatter `description`. A few are
-near-universal across MQ repos:
+Use `.agents/skills/` (Codex) and `.claude/skills/` (Claude); route by frontmatter
+`description`. Common: `mq-writing-plans`, `mq-worktree-safe`, `mq-secrets-public-safe`.
 
-* `mq-writing-plans` — before multi-step or cross-repo changes.
-* `mq-worktree-safe` — before risky branch/worktree flows.
-* `mq-secrets-public-safe` — before publishing, commit, or PR.
+## Codex Governor
 
-Use any other installed skill when its description matches the task.
+Default to Swedish, concise, direct, no hype. Be honest about uncertainty.
+Make surgical changes; state assumptions, define success, and verify before done.
+Do not invent facts, sources, APIs, or numbers. Ask only before destructive ops.
 
 ## Fallback Rule
 
 If `mqobsidian` is missing, stale, or too weak for the task, say so and verify
 in the repo. Do not invent continuity.
+
+---
+
+## Local Extension
+
+Repo-local additions for `mq-mcp`, layered on the canonical MQ contract above.
+They add; they do not replace. Source: `.mq/agents-local-extension.md`.
+Regenerate with:
+
+```bash
+python3 "$MQ_OBSIDIAN_DIR"/scripts/generate-agents-md.py --repo mq-mcp \
+  --extension .mq/agents-local-extension.md --out AGENTS.md
+```
+
+### Tests And Gates
+
+Run from the repo root. Tests run inside the `mq-mcp/` uv project:
+
+```bash
+uv --directory mq-mcp run pytest ../tests/ -q
+./scripts/validate.sh
+./scripts/check-tool-contracts.sh
+./scripts/check-skills.sh
+./release-check.sh
+```
+
+Use the root `./release-check.sh` for a readiness verdict; it is read-only and
+conforms to `repo_release_check.v1`. `scripts/release-check.sh` is a different
+script that exports the tool registry, which is a write.

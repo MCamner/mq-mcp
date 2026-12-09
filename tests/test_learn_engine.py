@@ -438,6 +438,7 @@ def test_learn_extract_pattern_calls_ollama_with_schema_and_validates_response()
     assert calls[0]["json"]["stream"] is False
     assert calls[0]["json"]["model"] == "qwen3.5:9b"
     assert calls[0]["json"]["think"] is False
+    assert calls[0]["json"]["options"]["num_ctx"] == 16384
     source = Path(__file__).resolve().parents[1] / "models/ollama/Modelfile.mq-learn"
     system = source.read_text().split('SYSTEM """', 1)[1].rsplit('"""', 1)[0].strip()
     assert calls[0]["json"]["system"] == system

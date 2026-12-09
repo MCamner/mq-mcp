@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "mq-mcp"))
 
 
 @pytest.fixture()
-def bridge():
+def bridge() -> Any:
     # Stub the mcp package so bridge.py imports without the real dependency.
     # Typed Any because these are dynamic module stubs, not real modules.
     mcp_stub: Any = types.ModuleType("mcp")
@@ -317,7 +317,7 @@ def test_run_turn_stops_at_max_rounds(bridge):
 def test_parse_prompt_chat_flag_no_initial_prompt(bridge, monkeypatch):
     monkeypatch.setattr(bridge.sys, "argv", ["bridge.py", "--chat"])
 
-    prompt, list_tools_only, do_mode, model, search, search_global, chat_mode = (
+    prompt, list_tools_only, do_mode, _model, _search, _search_global, chat_mode = (
         bridge.parse_prompt()
     )
 
@@ -339,7 +339,7 @@ def test_parse_prompt_chat_flag_with_initial_prompt(bridge, monkeypatch):
 def test_parse_prompt_oneshot_sets_chat_false(bridge, monkeypatch):
     monkeypatch.setattr(bridge.sys, "argv", ["bridge.py", "list", "tools"])
 
-    prompt, list_tools_only, do_mode, model, search, search_global, chat_mode = (
+    prompt, _list_tools_only, do_mode, _model, _search, _search_global, chat_mode = (
         bridge.parse_prompt()
     )
 
@@ -470,7 +470,7 @@ def test_print_response_colors_sprite_amber_on_a_terminal(bridge, monkeypatch):
     """Bridget's sprite is amber on a TTY and plain everywhere else."""
     monkeypatch.setattr(bridge, "speak_if_enabled", lambda *_a, **_k: None)
     monkeypatch.setattr(
-        bridge, "scramble_print", lambda text, file=None: file.write(text + "\n")
+        bridge, "scramble_print", lambda text, file=sys.stdout: file.write(text + "\n")
     )
 
     class Tty(io.StringIO):
@@ -691,3 +691,24 @@ def test_activity_detects_returned_errors(bridge, monkeypatch, text, structured,
                                          structuredContent=structured, isError=False)
     assert asyncio.run(bridge.call_mcp_tool(Session(), 'git_status', '{}')) == text
     assert events == [expected]
+
+
+def test_reachable_tool_count_includes_overflow_tools(bridge):
+    """The session card showed 128 (OpenAI function slots), not the 141 tools
+    the model can reach: 127 direct plus the ones behind the overflow tool."""
+    tools = [
+        types.SimpleNamespace(name=f"tool_{i}", description="", inputSchema=None)
+        for i in range(141)
+    ]
+    openai_tools = bridge.to_openai_tools(types.SimpleNamespace(tools=tools))
+    assert len(openai_tools) == 128
+    assert bridge.reachable_tool_count(openai_tools) == 141
+
+
+def test_reachable_tool_count_without_overflow(bridge):
+    tools = [
+        types.SimpleNamespace(name=f"tool_{i}", description="", inputSchema=None)
+        for i in range(5)
+    ]
+    openai_tools = bridge.to_openai_tools(types.SimpleNamespace(tools=tools))
+    assert bridge.reachable_tool_count(openai_tools) == 5

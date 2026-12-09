@@ -110,17 +110,16 @@ uv --directory mq-mcp run pytest \
   -q
 ```
 
-If `OPENAI_API_KEY` is available and the task touched the REPL, smoke it:
+If the task touched the REPL or prompt flow, run the model-backed smoke:
 
 ```bash
-uv --directory mq-mcp run python bridge.py --chat <<< 'exit'   # must greet and exit 0
+./scripts/check-bridget-smoke.sh   # 0 = pass, 1 = fail, 2 = skipped (no key)
 ```
 
-If `OPENAI_API_KEY` is available and the task touched prompt flow:
-
-```bash
-uv --directory mq-mcp run python bridge.py "List the available MCP tools."
-```
+It finds the key in `OPENAI_API_KEY` or the Keychain and runs with a temporary
+`MQ_BRIDGET_CONTEXT_DIR`. Do not run `bridge.py` against the model directly:
+the key lives in the Keychain, and an unisolated run writes into
+`~/.mq/bridget-history.jsonl`, which is evidence.
 
 ## UX Standard
 
