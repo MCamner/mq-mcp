@@ -8,7 +8,8 @@ on:
 
 jobs:
   validate:
-    runs-on: macos-latest
+    # Pin Intel while hosted macOS ARM runners have capacity constraints.
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout
