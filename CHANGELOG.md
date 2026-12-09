@@ -7,6 +7,13 @@
 * README, `docs/TOOL_SAFETY.md` and `docs/demo.md` list the `repo-status-json`
   mode of `hal_repo_report`, which the tool already supported.
 
+### Added
+
+* `tests/test_profile_class_ceiling.py` runs the per-profile safety-class
+  ceiling of `validate_orchestration_contract` in CI. Before, the check ran
+  only when the tool was called, so a Class C or D tool added back to a
+  restricted profile such as `codex` or `claude-desktop` kept CI green.
+
 ## [2.4.1] - 2026-12-02
 
 ### Fixed
