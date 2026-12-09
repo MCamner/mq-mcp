@@ -691,3 +691,24 @@ def test_activity_detects_returned_errors(bridge, monkeypatch, text, structured,
                                          structuredContent=structured, isError=False)
     assert asyncio.run(bridge.call_mcp_tool(Session(), 'git_status', '{}')) == text
     assert events == [expected]
+
+
+def test_reachable_tool_count_includes_overflow_tools(bridge):
+    """The session card showed 128 (OpenAI function slots), not the 141 tools
+    the model can reach: 127 direct plus the ones behind the overflow tool."""
+    tools = [
+        types.SimpleNamespace(name=f"tool_{i}", description="", inputSchema=None)
+        for i in range(141)
+    ]
+    openai_tools = bridge.to_openai_tools(types.SimpleNamespace(tools=tools))
+    assert len(openai_tools) == 128
+    assert bridge.reachable_tool_count(openai_tools) == 141
+
+
+def test_reachable_tool_count_without_overflow(bridge):
+    tools = [
+        types.SimpleNamespace(name=f"tool_{i}", description="", inputSchema=None)
+        for i in range(5)
+    ]
+    openai_tools = bridge.to_openai_tools(types.SimpleNamespace(tools=tools))
+    assert bridge.reachable_tool_count(openai_tools) == 5

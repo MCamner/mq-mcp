@@ -112,9 +112,12 @@ Check for:
 Prefer focused checks first:
 
 ```bash
-uv run pytest tests/test_server_observability.py -q
-uv run pytest tests -q
-./scripts/release-check.sh
+uv --directory mq-mcp run pytest ../tests/test_server_observability.py -q
+uv --directory mq-mcp run pytest ../tests -q
+./release-check.sh
 ```
 
-Use the broad release check after tool-surface or contract changes.
+The repo root has no `pyproject.toml`, so plain `uv run pytest` from the root
+fails. After tool-surface or contract changes, also run
+`./scripts/release-check.sh`: it is the full gate and regenerates the tool
+registry in `generated/` (a write).

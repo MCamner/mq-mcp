@@ -79,12 +79,15 @@ Update:
 ./scripts/build_semantic_memory_pack.sh
 ```
 
-Only run upload commands when requested:
+Do not run the upload scripts for a normal refresh. Canonical repo memory is
+refreshed by mq-agent (see `openai-vector-store-refresh`).
 
-```bash
-python scripts/upload_semantic_memory.py
-python scripts/upload_vector_pack.py
-```
+* `scripts/upload_semantic_memory.py` deletes every file in the shared
+  canonical store and re-uploads the pack. It refuses to run unless
+  `MQ_MCP_ALLOW_FULL_CANONICAL_REBUILD=1`; set that only on an explicit request
+  for a full rebuild.
+* `scripts/upload_vector_pack.py` is a legacy path that replaces every file in
+  `MQ_MCP_VECTOR_STORE_ID` and refuses the canonical store.
 
 ## Review Standard
 

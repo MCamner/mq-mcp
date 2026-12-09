@@ -1,7 +1,7 @@
 {
   "repo": "mq-mcp",
   "role": "runtime",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "status": "active",
   "contracts": [
     "review_contract.v1",
@@ -28,7 +28,10 @@
       "perception.v1"
     ],
     "produces": [
-      "mq-mcp.tool-surface.v1"
+      "mq-mcp.tool-surface.v1",
+      "mq.review-receipt.v1",
+      "mq.perception-review.v1",
+      "mq.perception-review-receipt.v1"
     ]
   },
   "next_focus": "Perception Review v2 consumer surface for mq-agent",
