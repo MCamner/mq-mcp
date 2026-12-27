@@ -1647,6 +1647,17 @@ def open_spotify(uri: str = "") -> str:
         return f"Could not open Spotify: {exc}"
 
 
+# The path is argv, never script text, and `quoted form` protects it from the
+# shell that Terminal types it into.
+_OPEN_TERMINAL = ('tell application "Terminal" to do script ""',)
+_OPEN_TERMINAL_AT = (
+    "on run argv",
+    'tell application "Terminal" to do script '
+    '("cd " & quoted form of (item 1 of argv) & " && clear")',
+    "end run",
+)
+
+
 @mcp.tool()
 def open_terminal(path: str = "") -> str:
     """Open a new Terminal window, optionally cd'd into a given path.
@@ -1659,14 +1670,14 @@ def open_terminal(path: str = "") -> str:
             target = Path(path).expanduser().resolve()
             if not target.exists():
                 return f"Path does not exist: {target}"
-            script = f'tell application "Terminal" to do script "cd {target} && clear"'
+            result = _osascript(_OPEN_TERMINAL_AT, str(target))
         else:
-            script = 'tell application "Terminal" to do script ""'
-        subprocess.Popen(["osascript", "-e", script],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            result = _osascript(_OPEN_TERMINAL)
+        if result.returncode != 0:
+            return f"open_terminal failed: {result.stderr.strip()}"
         return f"Opened Terminal{' at: ' + str(target) if path else '.'}"
     except Exception as exc:
-        return f"Could not open Terminal: {exc}"
+        return f"open_terminal failed: {exc}"
 
 
 @mcp.tool()
@@ -2163,6 +2174,13 @@ def check_port(port: int) -> str:
 
 # --- FUN ---
 
+_SET_WALLPAPER = (
+    "on run argv",
+    'tell application "System Events" to set picture of every desktop to (item 1 of argv)',
+    "end run",
+)
+
+
 @mcp.tool()
 def set_wallpaper(path: str) -> str:
     """Set the macOS desktop wallpaper.
@@ -2174,11 +2192,12 @@ def set_wallpaper(path: str) -> str:
         target = Path(path).expanduser().resolve()
         if not target.exists():
             return f"File does not exist: {target}"
-        script = f'tell application "System Events" to set desktop picture to POSIX file "{target}"'
-        subprocess.run(["osascript", "-e", script], check=False)
+        result = _osascript(_SET_WALLPAPER, str(target))
+        if result.returncode != 0:
+            return f"set_wallpaper failed: {result.stderr.strip()}"
         return f"Wallpaper set to: {target}"
     except Exception as exc:
-        return f"Could not set wallpaper: {exc}"
+        return f"set_wallpaper failed: {exc}"
 
 
 @mcp.tool()
