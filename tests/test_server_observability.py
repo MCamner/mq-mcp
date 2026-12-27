@@ -311,3 +311,15 @@ async def test_slow_http_tool_does_not_block_health(server, monkeypatch):
         finally:
             release.set()
     assert "review complete" in json.dumps(json.loads(responses[0].body))
+
+
+@pytest.mark.anyio
+async def test_calling_an_unknown_http_tool_is_a_404(server):
+    """Same answer as GET /tools/{name}, and without needing a readable body."""
+    request = _req(path="/tools/nosuch")
+    request.path_params = {"name": "nosuch"}
+
+    response = await server.call_http_tool(request)
+
+    assert response.status_code == 404
+    assert json.loads(response.body) == {"error": "Unknown tool: nosuch"}

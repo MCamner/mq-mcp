@@ -144,10 +144,11 @@
       "class": "D",
       "description": "Create a new note in Notes.app.",
       "resolver": "none",
-      "write": false,
+      "write": true,
       "subprocess": true,
       "side_effects": [
-        "app-launch"
+        "app-launch",
+        "note-write"
       ],
       "examples": []
     },
@@ -1378,10 +1379,11 @@
       "class": "D",
       "description": "Create a reminder in Reminders.app.",
       "resolver": "none",
-      "write": false,
+      "write": true,
       "subprocess": true,
       "side_effects": [
-        "app-launch"
+        "app-launch",
+        "reminder-write"
       ],
       "examples": []
     },

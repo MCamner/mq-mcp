@@ -300,8 +300,8 @@ Resolver: `resolve_allowed_local_file` (open_in_app), fixed script path (validat
 | `toggle_dark_mode` | D | none | No | Yes |
 | `lock_screen` | D | none | No | Yes |
 | `quit_app` | D | name validation + protected-process denylist | No | Yes |
-| `create_note` | D | none | No | Yes |
-| `set_reminder` | D | none | No | Yes |
+| `create_note` | D | none | Yes | Yes |
+| `set_reminder` | D | none | Yes | Yes |
 | `set_wallpaper` | D | open path | No | Yes |
 | `run_tests` | D | MQ_MCP_LOCAL_REPOS (fixed paths) | No | Yes |
 | `list_review_contracts` | A | REPO_ROOT (fixed path) | No | No |

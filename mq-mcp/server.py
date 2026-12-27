@@ -414,6 +414,8 @@ async def call_http_tool(request: Request) -> JSONResponse:
     if (blocked := _guard_loopback(request)) is not None:
         return blocked
     name = request.path_params["name"]
+    if name not in {tool.name for tool in await mcp.list_tools()}:
+        return JSONResponse({"error": f"Unknown tool: {name}"}, status_code=404)
     arguments = await request.json()
     # The MCP SDK calls synchronous tools on its event loop. Reviews perform
     # blocking model I/O, so isolate the whole invocation on a worker loop;

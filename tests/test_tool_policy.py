@@ -121,3 +121,16 @@ def test_export_writes_valid_schema(tmp_path):
     assert data["schema"] == tool_policy.POLICY_SCHEMA
     assert data["tool_count"] == len(data["tools"])
     assert data["workflow_allowed_count"] <= data["tool_count"]
+
+
+@pytest.mark.parametrize(
+    ("name", "effect"),
+    [("create_note", "note-write"), ("set_reminder", "reminder-write")],
+)
+def test_tools_that_leave_an_app_item_are_writes(name, effect):
+    """They leave a note or reminder behind: not read-only, not retry-safe."""
+    policy = tool_policy.get_policy(name)
+    assert policy["write"] is True
+    assert effect in policy["side_effects"]
+    assert policy["approval"] == "step"
+    assert policy["retry_safe"] is False

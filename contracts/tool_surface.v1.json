@@ -324,7 +324,7 @@
     {
       "name": "create_note",
       "safety_class": "D",
-      "write": false,
+      "write": true,
       "subprocess": true,
       "parameters": [
         {
@@ -2363,7 +2363,7 @@
     {
       "name": "set_reminder",
       "safety_class": "D",
-      "write": false,
+      "write": true,
       "subprocess": true,
       "parameters": [
         {

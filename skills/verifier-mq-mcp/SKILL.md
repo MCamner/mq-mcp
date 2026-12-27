@@ -57,8 +57,8 @@ print(json.dumps([t for t in tools if t["name"] == sys.argv[1]], indent=2))
 PY
 ```
 
-Read `side_effects`, not only `write` or the class letter. `create_note` has
-`"write": false`, yet creates a note in Notes.app. Read the function too: the
+Read `side_effects`, not only `write` or the class letter. `set_volume` has
+`"write": false`, yet changes the Mac's volume. Read the function too: the
 contract is a claim, and a changed tool may no longer match it.
 
 | Side effects | How to call it |
