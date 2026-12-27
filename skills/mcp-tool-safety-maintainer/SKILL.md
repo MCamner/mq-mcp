@@ -15,6 +15,7 @@ Use this skill for the highest-risk part of mq-mcp: the tool surface exposed by 
 
 ## When not to use
 
+* Verifying that a tool works or refuses input by calling it — use `verifier-mq-mcp`
 * Bridge or Bridget changes — use `bridget-bridge-maintainer`
 * Review engine changes — use `review-runtime-maintainer`
 * Docs-only updates not touching tool safety — use `docs-maintainer`
