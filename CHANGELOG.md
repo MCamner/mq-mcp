@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* `open_repo_terminal` opens repositories whose path contains a space. It passes
+  the path to `osascript` as an argument and quotes it for the shell, as
+  `open_terminal` does, and reports when `osascript` fails.
+
 ## [2.4.2] - 2026-12-27
 
 ### Security

@@ -1,4 +1,4 @@
-"""open_terminal and set_wallpaper: a path is data, never script text.
+"""open_terminal, open_repo_terminal and set_wallpaper: a path is never script text.
 
 No window is opened and no wallpaper is changed: subprocess is replaced and
 records the command.
@@ -73,3 +73,23 @@ def test_set_wallpaper_uses_the_property_system_events_has(server, monkeypatch, 
 def test_osascript_failure_is_reported(server, monkeypatch, tmp_path, name):
     _fake(server, monkeypatch, returncode=1, stderr="execution error (-1743)\n")
     assert getattr(server, name)(str(tmp_path)) == f"{name} failed: execution error (-1743)"
+
+
+def test_open_repo_terminal_passes_the_registered_path_as_data(server, monkeypatch, tmp_path):
+    target = tmp_path / HOSTILE
+    target.mkdir()
+    monkeypatch.setattr(server, "known_local_repos", lambda: {"repo": target})
+    calls = _fake(server, monkeypatch)
+
+    assert server.open_repo_terminal("repo") == f"Opened Terminal at repo: {target}"
+
+    cut = calls[0].index("--")
+    assert calls[0][cut + 1:] == [str(target)]
+    assert not any("INJECTED" in part for part in calls[0][:cut])
+    assert any("quoted form of (item 1 of argv)" in part for part in calls[0][:cut])
+
+
+def test_open_repo_terminal_reports_an_osascript_failure(server, monkeypatch, tmp_path):
+    monkeypatch.setattr(server, "known_local_repos", lambda: {"repo": tmp_path})
+    _fake(server, monkeypatch, returncode=1, stderr="execution error (-1743)\n")
+    assert server.open_repo_terminal("repo") == "open_repo_terminal failed: execution error (-1743)"
