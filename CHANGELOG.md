@@ -8,6 +8,10 @@
   double quote in the title, message or subtitle ended the string, and the rest
   ran as AppleScript, which can start shell commands. Bridget runs this tool
   without asking. The tool also reports when `osascript` fails.
+* `open_terminal` and `set_wallpaper` pass the path to `osascript` as an
+  argument, and `open_terminal` quotes it for the shell. Before, a file or
+  folder name with a double quote could run as AppleScript, and `open_terminal`
+  could not open a path with a space. Both report when `osascript` fails.
 
 ### Fixed
 
@@ -27,6 +31,8 @@
 * `create_note` and `set_reminder` pass their text to `osascript` as arguments.
   Before, a backslash in the text could break the script or end the string, so
   that the rest ran as AppleScript.
+* `set_wallpaper` sets `picture of every desktop`. It used `desktop picture`,
+  which System Events cannot resolve.
 
 ### Changed
 
