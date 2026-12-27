@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Security
+
+* `show_notification` passes its text to `osascript` as arguments. Before, a
+  double quote in the title, message or subtitle ended the string, and the rest
+  ran as AppleScript, which can start shell commands. Bridget runs this tool
+  without asking. The tool also reports when `osascript` fails.
+
 ### Fixed
 
 * The contracts for `create_note` and `set_reminder` say `write: true`, with the

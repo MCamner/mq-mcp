@@ -1438,6 +1438,15 @@ def open_url(url: str) -> str:
         return f"Could not open URL: {exc}"
 
 
+# Text is passed as argv, never interpolated into script text. Bridget runs this
+# tool without asking, so text from a file or web page can reach it unreviewed.
+_SHOW_NOTIFICATION = (
+    "on run argv",
+    "display notification (item 2 of argv) with title (item 1 of argv) subtitle (item 3 of argv)",
+    "end run",
+)
+
+
 @mcp.tool()
 def show_notification(title: str, message: str, subtitle: str = "") -> str:
     """Send a macOS notification via osascript.
@@ -1448,14 +1457,12 @@ def show_notification(title: str, message: str, subtitle: str = "") -> str:
         subtitle: Optional subtitle line.
     """
     try:
-        script = f'display notification "{message}" with title "{title}"'
-        if subtitle:
-            script += f' subtitle "{subtitle}"'
-        subprocess.run(["osascript", "-e", script],
-                       check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        result = _osascript(_SHOW_NOTIFICATION, title, message, subtitle)
+        if result.returncode != 0:
+            return f"show_notification failed: {result.stderr.strip()}"
         return f"Notification sent: {title}"
     except Exception as exc:
-        return f"Could not send notification: {exc}"
+        return f"show_notification failed: {exc}"
 
 
 @mcp.tool()
