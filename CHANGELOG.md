@@ -9,6 +9,9 @@
 
 ### Added
 
+* Skill `verifier-mq-mcp`: verifies a tool or route change by calling this
+  checkout as a private server. Writing tools run in an isolated copy, and the
+  running service is only read.
 * `tests/test_profile_class_ceiling.py` runs the per-profile safety-class
   ceiling of `validate_orchestration_contract` in CI. Before, the check ran
   only when the tool was called, so a Class C or D tool added back to a
