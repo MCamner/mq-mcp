@@ -962,14 +962,12 @@ def open_repo_terminal(name: str) -> str:
         return f"Repo path does not exist: {path}"
 
     try:
-        subprocess.Popen(
-            ["osascript", "-e", f'tell application "Terminal" to do script "cd {path} && clear"'],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        result = _osascript(_OPEN_TERMINAL_AT, str(path))
+        if result.returncode != 0:
+            return f"open_repo_terminal failed: {result.stderr.strip()}"
         return f"Opened Terminal at {name}: {path}"
     except Exception as exc:
-        return f"Could not open Terminal: {exc}"
+        return f"open_repo_terminal failed: {exc}"
 
 
 def _resolve_signal_repo(repo_path: str) -> Path:
