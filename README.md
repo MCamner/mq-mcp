@@ -1,7 +1,7 @@
 # mq-mcp
 
 [![Validate](https://github.com/MCamner/mq-mcp/actions/workflows/validate.yml/badge.svg)](https://github.com/MCamner/mq-mcp/actions/workflows/validate.yml)
-[![Version](https://img.shields.io/badge/version-2.4.1-blue)](https://github.com/MCamner/mq-mcp/releases/tag/v2.4.1)
+[![Version](https://img.shields.io/badge/version-2.4.2-blue)](https://github.com/MCamner/mq-mcp/releases/tag/v2.4.2)
 
 Local MCP server experiments and tooling for macOS.
 
@@ -24,6 +24,9 @@ unified diff passed as text that reads no file and writes no review memory, and
 read-only Bridget shortcuts for CI failures, stack status and PR review. v2.4.1
 fixes Bridget: tool errors are recognized, `--chat` has line editing, OpenAI
 API errors print one line instead of a traceback, and the tool count is right.
+v2.4.2 is a security and correctness fix: five macOS tools pass their text to
+`osascript` as arguments instead of script, and the HTTP bridge answers 404 and
+400 for bad calls instead of 500.
 Release Gate v2 remains the deterministic readiness baseline.
 
 This repository is useful as:
