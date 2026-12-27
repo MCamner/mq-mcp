@@ -11,6 +11,15 @@
   retry-safe.
 * `POST /tools/{name}` answers 404 with `Unknown tool: <name>` for a tool that
   does not exist, as `GET /tools/{name}` already did. Before, it answered 500.
+* `POST /tools/{name}` answers 400 when the body is not a JSON object or the
+  arguments do not fit the tool, and names the argument. Before, it answered
+  500. An error raised inside a tool is still a 500.
+* `create_note` and `set_reminder` answer `<tool> failed: <reason>` when
+  `osascript` fails or gives no answer within 15 seconds. Before, they reported
+  success either way.
+* `create_note` and `set_reminder` pass their text to `osascript` as arguments.
+  Before, a backslash in the text could break the script or end the string, so
+  that the rest ran as AppleScript.
 
 ### Changed
 

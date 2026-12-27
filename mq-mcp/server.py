@@ -26,6 +26,8 @@ import guitarpro
 from dotenv import load_dotenv
 from PIL import Image
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -416,12 +418,31 @@ async def call_http_tool(request: Request) -> JSONResponse:
     name = request.path_params["name"]
     if name not in {tool.name for tool in await mcp.list_tools()}:
         return JSONResponse({"error": f"Unknown tool: {name}"}, status_code=404)
-    arguments = await request.json()
+    try:
+        arguments = await request.json()
+    except ValueError:  # malformed JSON or not UTF-8
+        arguments = None
+    if not isinstance(arguments, dict):
+        return JSONResponse({"error": "Request body must be a JSON object"}, status_code=400)
     # The MCP SDK calls synchronous tools on its event loop. Reviews perform
     # blocking model I/O, so isolate the whole invocation on a worker loop;
     # /health and other HTTP requests must remain responsive while it runs.
     # run_in_threadpool preserves request ContextVars and does not retry a tool.
-    result = await run_in_threadpool(_call_http_tool_worker, name, arguments)
+    try:
+        result = await run_in_threadpool(_call_http_tool_worker, name, arguments)
+    except ToolError as exc:
+        # The SDK wraps rejected arguments and errors raised inside the tool in
+        # the same ToolError. Only the first is the caller's fault; its cause is
+        # titled after the argument model.
+        cause = exc.__cause__
+        if not isinstance(cause, ValidationError) or cause.title != f"{name}Arguments":
+            raise
+        detail = "; ".join(
+            f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in cause.errors()
+        )
+        return JSONResponse(
+            {"error": f"Invalid arguments for {name}: {detail}"}, status_code=400
+        )
     return JSONResponse(jsonable(result))
 
 def resolve_repo_file(relative_path: str) -> Path:
@@ -1949,6 +1970,35 @@ def load_skill(name: str) -> str:
 
 # --- PRODUCTIVITY ---
 
+# Text is passed as argv, never interpolated into script text.
+_CREATE_NOTE = (
+    "on run argv",
+    'tell application "Notes" to make new note '
+    "with properties {name:(item 1 of argv), body:(item 2 of argv)}",
+    "end run",
+)
+_CREATE_REMINDER = (
+    "on run argv",
+    "set dueDate to (current date) + ((item 2 of argv) as integer) * 60",
+    'tell application "Reminders" to make new reminder '
+    "with properties {name:(item 1 of argv), due date:dueDate, remind me date:dueDate}",
+    "end run",
+)
+
+
+def _create_app_item(script: tuple[str, ...], *args: str) -> str | None:
+    """Run a script that creates one item. Return an error text, or None if it worked."""
+    try:
+        result = _osascript(script, *args)
+    except subprocess.TimeoutExpired as exc:
+        return f"no answer within {exc.timeout} seconds; the item may still have been created"
+    except Exception as exc:
+        return str(exc)
+    if result.returncode != 0:
+        return result.stderr.strip() or f"osascript exited with status {result.returncode}"
+    return None
+
+
 @mcp.tool()
 def create_note(title: str, body: str = "") -> str:
     """Create a new note in Notes.app.
@@ -1957,17 +2007,8 @@ def create_note(title: str, body: str = "") -> str:
         title: Note title.
         body: Note body text. Leave empty for a title-only note.
     """
-    safe_title = title.replace('"', '\\"')
-    safe_body = body.replace('"', '\\"')
-    try:
-        script = (
-            f'tell application "Notes" to make new note '
-            f'with properties {{name:"{safe_title}", body:"{safe_body}"}}'
-        )
-        subprocess.run(["osascript", "-e", script], check=False)
-        return f"Note created: {title}"
-    except Exception as exc:
-        return f"Could not create note: {exc}"
+    error = _create_app_item(_CREATE_NOTE, title, body)
+    return f"create_note failed: {error}" if error else f"Note created: {title}"
 
 
 @mcp.tool()
@@ -2004,18 +2045,10 @@ def set_reminder(text: str, minutes: int = 30) -> str:
         text: Reminder text.
         minutes: Minutes from now when the reminder fires. Default 30.
     """
-    safe_text = text.replace('"', '\\"')
-    try:
-        script = f"""
-tell application "Reminders"
-    set dueDate to (current date) + ({minutes} * 60)
-    make new reminder with properties {{name:"{safe_text}", due date:dueDate, remind me date:dueDate}}
-end tell
-"""
-        subprocess.run(["osascript", "-e", script], check=False)
-        return f"Reminder set: \"{text}\" in {minutes} minute(s)."
-    except Exception as exc:
-        return f"Could not set reminder: {exc}"
+    error = _create_app_item(_CREATE_REMINDER, text, str(minutes))
+    if error:
+        return f"set_reminder failed: {error}"
+    return f"Reminder set: \"{text}\" in {minutes} minute(s)."
 
 
 # --- FILES ---

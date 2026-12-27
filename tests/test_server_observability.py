@@ -323,3 +323,64 @@ async def test_calling_an_unknown_http_tool_is_a_404(server):
 
     assert response.status_code == 404
     assert json.loads(response.body) == {"error": "Unknown tool: nosuch"}
+
+
+def _named_req(name: str, body: bytes):
+    """A real Starlette request, so that body parsing is the real thing."""
+    from starlette.requests import Request
+
+    async def receive():
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": f"/tools/{name}",
+            "path_params": {"name": name},
+            "query_string": b"",
+            "headers": [(b"host", b"127.0.0.1:8765")],
+        },
+        receive,
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("body", [b"", b"x", b"\xff", b"[]", b"null"])
+async def test_a_body_that_is_not_a_json_object_is_a_400(server, body):
+    response = await server.call_http_tool(_named_req("check_port", body))
+    assert response.status_code == 400
+    assert json.loads(response.body) == {"error": "Request body must be a JSON object"}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [(b"{}", "port: Field required"), (b'{"port": "abc"}', "port: Input should be a valid integer")],
+)
+async def test_invalid_arguments_are_a_400_that_names_the_argument(server, body, detail):
+    response = await server.call_http_tool(_named_req("check_port", body))
+    assert response.status_code == 400
+    error = json.loads(response.body)["error"]
+    assert error.startswith("Invalid arguments for check_port: ")
+    assert detail in error
+
+
+@pytest.mark.anyio
+async def test_a_validation_error_inside_a_tool_is_not_blamed_on_the_caller(server, monkeypatch):
+    from mcp.server.fastmcp import FastMCP
+    from mcp.server.fastmcp.exceptions import ToolError
+    from pydantic import BaseModel
+
+    class Inner(BaseModel):
+        value: int
+
+    isolated_mcp = FastMCP("inner validation test")
+
+    @isolated_mcp.tool()
+    def broken() -> str:
+        return str(Inner(value="nope"))
+
+    monkeypatch.setattr(server, "mcp", isolated_mcp)
+    with pytest.raises(ToolError):
+        await server.call_http_tool(_named_req("broken", b"{}"))
