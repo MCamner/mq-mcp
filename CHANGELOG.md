@@ -2,16 +2,21 @@
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-27
+
 ### Security
 
 * `show_notification` passes its text to `osascript` as arguments. Before, a
   double quote in the title, message or subtitle ended the string, and the rest
   ran as AppleScript, which can start shell commands. Bridget runs this tool
-  without asking. The tool also reports when `osascript` fails.
+  without asking. The tool also reports when `osascript` fails (#182).
 * `open_terminal` and `set_wallpaper` pass the path to `osascript` as an
   argument, and `open_terminal` quotes it for the shell. Before, a file or
   folder name with a double quote could run as AppleScript, and `open_terminal`
-  could not open a path with a space. Both report when `osascript` fails.
+  could not open a path with a space. Both report when `osascript` fails (#183).
+* `create_note` and `set_reminder` pass their text to `osascript` as arguments.
+  Before, a backslash in the text could break the script or end the string, so
+  that the rest ran as AppleScript (#181).
 
 ### Fixed
 
@@ -19,35 +24,38 @@
   side effects `note-write` and `reminder-write`. They said `write: false`,
   although the tools create a note in Notes.app and a reminder in
   Reminders.app. Their workflow policy is now `step` approval and not
-  retry-safe.
+  retry-safe (#180).
 * `POST /tools/{name}` answers 404 with `Unknown tool: <name>` for a tool that
-  does not exist, as `GET /tools/{name}` already did. Before, it answered 500.
+  does not exist, as `GET /tools/{name}` already did. Before, it answered 500
+  (#180).
 * `POST /tools/{name}` answers 400 when the body is not a JSON object or the
   arguments do not fit the tool, and names the argument. Before, it answered
-  500. An error raised inside a tool is still a 500.
+  500. An error raised inside a tool is still a 500 (#181).
 * `create_note` and `set_reminder` answer `<tool> failed: <reason>` when
   `osascript` fails or gives no answer within 15 seconds. Before, they reported
-  success either way.
-* `create_note` and `set_reminder` pass their text to `osascript` as arguments.
-  Before, a backslash in the text could break the script or end the string, so
-  that the rest ran as AppleScript.
+  success either way (#181).
 * `set_wallpaper` sets `picture of every desktop`. It used `desktop picture`,
-  which System Events cannot resolve.
+  which System Events cannot resolve, so the wallpaper never changed (#183).
+* Learn extraction through Ollama asks for a context of 16384 tokens, the same as
+  review. It asked for 4096, and Ollama kept whichever size was requested first
+  after a cold load for every later caller of the model (#173).
+* `.mq/repo-contract.json` lists the review receipt and perception review
+  schemas that mq-mcp produces (#174).
 
 ### Changed
 
 * README, `docs/TOOL_SAFETY.md` and `docs/demo.md` list the `repo-status-json`
-  mode of `hal_repo_report`, which the tool already supported.
+  mode of `hal_repo_report`, which the tool already supported (#165).
 
 ### Added
 
 * Skill `verifier-mq-mcp`: verifies a tool or route change by calling this
   checkout as a private server. Writing tools run in an isolated copy, and the
-  running service is only read.
+  running service is only read (#179).
 * `tests/test_profile_class_ceiling.py` runs the per-profile safety-class
   ceiling of `validate_orchestration_contract` in CI. Before, the check ran
   only when the tool was called, so a Class C or D tool added back to a
-  restricted profile such as `codex` or `claude-desktop` kept CI green.
+  restricted profile such as `codex` or `claude-desktop` kept CI green (#177).
 
 ## [2.4.1] - 2026-12-02
 
