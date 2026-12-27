@@ -71,7 +71,7 @@ TOOL_META: dict[str, dict] = {
     "take_screenshot":        {"class": "C", "resolver": "none",                         "write": True,  "subprocess": True,  "side_effects": ["file-write", "screen"]},
     "update_repo_file":       {"class": "C", "resolver": "resolve_repo_file",           "write": True,  "subprocess": False, "side_effects": ["file-write"]},
 
-    "create_note":            {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["app-launch"]},
+    "create_note":            {"class": "D", "resolver": "none", "write": True,  "subprocess": True,  "side_effects": ["app-launch", "note-write"]},
     "hal_repo_report":        {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["subprocess"]},
     "lock_screen":            {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["system"]},
     "quit_app":               {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["app-quit"]},
@@ -89,7 +89,7 @@ TOOL_META: dict[str, dict] = {
     "open_vscode":            {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["app-launch"]},
     "run_mqlaunch":           {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["app-launch", "subprocess"]},
     "run_tests":              {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["subprocess"]},
-    "set_reminder":           {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["app-launch"]},
+    "set_reminder":           {"class": "D", "resolver": "none", "write": True,  "subprocess": True,  "side_effects": ["app-launch", "reminder-write"]},
     "set_volume":             {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["system", "audio"]},
     "set_wallpaper":          {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["system"]},
     "show_notification":      {"class": "D", "resolver": "none", "write": False, "subprocess": True,  "side_effects": ["notification"]},

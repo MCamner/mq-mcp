@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* The contracts for `create_note` and `set_reminder` say `write: true`, with the
+  side effects `note-write` and `reminder-write`. They said `write: false`,
+  although the tools create a note in Notes.app and a reminder in
+  Reminders.app. Their workflow policy is now `step` approval and not
+  retry-safe.
+* `POST /tools/{name}` answers 404 with `Unknown tool: <name>` for a tool that
+  does not exist, as `GET /tools/{name}` already did. Before, it answered 500.
+
 ### Changed
 
 * README, `docs/TOOL_SAFETY.md` and `docs/demo.md` list the `repo-status-json`
