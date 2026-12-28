@@ -36,8 +36,8 @@ Current project phase:
 
 ```text
 Released:  v2.4.2  AppleScript injection and HTTP error fixes (2026-12-27)
-On main:   nothing unreleased
-Now:       nothing committed
+On main:   unreleased open_repo_terminal fix for paths containing spaces (#185)
+Now:       no additional implementation scope committed
 Next:      undecided — no further scope is committed
 Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
            service start
