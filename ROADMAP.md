@@ -35,10 +35,10 @@ Authoritative identity contract: `docs/RUNTIME_CONTRACT.md`
 Current project phase:
 
 ```text
-Released:  v2.4.2  AppleScript injection and HTTP error fixes (2026-12-27)
-On main:   unreleased open_repo_terminal fix for paths containing spaces (#185)
-Now:       approved PR continuation implementation (unreleased; server disabled by default)
-Next:      review and deploy the paired mq-agent/mq-mcp continuation boundary
+Released:  v2.5.0  Approved PR merge and Bridget CodeGraph fixes (2026-12-30)
+Now:       approved PR merge is released here but disabled by default
+Next:      release the matching mq-agent broker, then verify the pair before
+           enabling merges
 Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
            service start
 ```
@@ -46,10 +46,10 @@ Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
 Active backlog summary:
 
 ```text
-Size:      small; approved PR continuation is implemented in this change
-Now:       paired github_merge_preflight / github_merge_approved tools
+Size:      small; approved PR merge is implemented and released (v2.5.0)
+Now:       nothing in progress
 Next:      verify paired approval authority before enabling merge execution
-Done:      repo-context evidence hardening (ADR-008), Bridget v2 Phases 0-7,
+Done:      github_merge_preflight / github_merge_approved (v2.5.0), repo-context evidence hardening (ADR-008), Bridget v2 Phases 0-7,
            mq_stack_cockpit (v2.3.0)
 Deferred:  old tool examples/error model, Review TUI, CG-2.2+ timeline,
            autonomous loops, cloud memory, generic memory engine,
@@ -78,7 +78,7 @@ has actually been released.
 
 Completed foundation:
 
-* local MCP server with 144 tools across safety classes A–D and review engine tools
+* local MCP server with 146 tools across safety classes A–D and review engine tools
 * OpenAI/MCP bridge
 * repo-scoped file tools with path boundary enforcement
 * system resource tools
@@ -284,6 +284,7 @@ This is not a problem to solve. It is a tension to design.
 | v2.4.0  | Diff review and Bridget shortcuts           | Done                                 |
 | v2.4.1  | Bridget error handling and --chat fixes     | Done                                 |
 | v2.4.2  | AppleScript injection and HTTP error fixes  | Done                                 |
+| v2.5.0  | Approved PR merge, Bridget CodeGraph fixes  | Done                                 |
 | v1.12.0 | Repo-context evidence hardening             | Done; shipped in v2.2.0 (ADR-008)    |
 
 ---
