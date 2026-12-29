@@ -58,6 +58,9 @@ Special mode:
     CHANGELOG.md, then exits without commit/tag/push.
 
 Safety:
+  - A live release runs only when .mq/repo-contract.json says
+    release_mode: direct. Otherwise the script stops before it changes
+    anything, because it pushes to main. --dry-run is always allowed.
   - --dry-run performs local checks and file updates, shows the diff,
     then rolls changes back and exits without fetch/commit/tag/push.
   - If the script aborts before commit, every bumped version surface is
@@ -101,6 +104,23 @@ require_clean_tree() {
 
   if [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
     error "Untracked files detected. Commit, remove, or ignore them first."
+    exit 1
+  fi
+}
+
+# Refuses a live release unless the contract allows a direct push to main. The
+# fallback keeps a failed read away from the ERR trap, whose rollback would
+# discard uncommitted edits.
+require_direct_release_mode() {
+  local mode
+  mode="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('release_mode'))" "${CONTRACT_FILE}" 2>/dev/null)" || mode="unreadable"
+
+  if [[ "${mode}" != direct ]]; then
+    error "release_mode is '${mode}' in ${CONTRACT_FILE}, and this script pushes to main. Nothing was changed."
+    if [[ "${mode}" == pull_request ]]; then
+      error "Prepare a release PR instead: mq-agent stack release --repo mq-mcp --version ${VERSION}"
+      error "That prints the plan; add --execute to open the PR."
+    fi
     exit 1
   fi
 }
@@ -377,6 +397,10 @@ require_file "${GEN_TOOL_CONTRACTS}"
 if [[ "${INIT_CHANGELOG}" == true ]]; then
   init_changelog_section "${VERSION}"
   exit 0
+fi
+
+if [[ "${DRY_RUN}" == false ]]; then
+  require_direct_release_mode
 fi
 
 # ---------------------------------------------------------------------------
