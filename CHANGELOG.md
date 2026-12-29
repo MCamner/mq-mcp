@@ -2,27 +2,32 @@
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-30
+
 ### Added
 
-* Explicit approved PR merge: `github_merge_preflight` and server-gated
-  `github_merge_approved`, with mq-agent authority, SHA-conditional squash,
-  preflight revalidation and GET-only reconciliation. Main verification stays
-  separate; ordinary workflow execution is forbidden.
+* Approved PR merge in two tools. `github_merge_preflight` (class B) reads a
+  GitHub.com PR, its checks and the branch policy. `github_merge_approved`
+  (class D) squash-merges exactly the approved commit, once, and only with an
+  approval created in mq-agent. It is off unless the server starts with
+  `MQ_MCP_ALLOW_GITHUB_MERGE=1`, and workflow plans cannot call it. It needs a
+  mq-agent with `follow-up continuation`, which v1.42.1 does not have; without
+  it, no merge is made. See `docs/APPROVED_PR_MERGE.md` (#187).
 
 ### Fixed
 
 * `bridget --dependencies` and `bridget --hotspots` read CodeGraph's real edge
   columns. They asked for columns that do not exist and hid the error, so both
-  always came back empty. A failed query is now reported on stderr.
+  always came back empty. A failed query is now reported on stderr (#188).
 * `open_repo_terminal` opens repositories whose path contains a space. It passes
   the path to `osascript` as an argument and quotes it for the shell, as
-  `open_terminal` does, and reports when `osascript` fails.
+  `open_terminal` does, and reports when `osascript` fails (#185).
 * `.mq/repo-contract.json` declares `release_mode: pull_request`. `main` requires
   passing checks, for admins too, so the direct push that `direct` allowed would
-  be rejected after the release commit and tag already existed locally.
+  be rejected after the release commit and tag already existed locally (#189).
 * `release.sh` reads `release_mode` and refuses a live release unless it is
   `direct`. It pushes to `main`, and used to find out that this is not allowed
-  after it had created the commit and tag. `--dry-run` still works.
+  after it had created the commit and tag. `--dry-run` still works (#190).
 
 ## [2.4.2] - 2026-12-27
 
