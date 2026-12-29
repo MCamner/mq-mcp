@@ -20,6 +20,8 @@ OUT = ROOT / "docs" / "tool_contracts.json"
 # subprocess: does the tool spawn external processes
 # side_effects: observable effects beyond the return value
 TOOL_META: dict[str, dict] = {
+    "github_merge_preflight": {"class": "B", "resolver": "GitHub validated repo/PR", "write": False, "subprocess": True, "side_effects": ["network"]},
+    "github_merge_approved": {"class": "D", "resolver": "mq-agent private approval broker", "write": True, "subprocess": True, "side_effects": ["github-pr-merge", "approval-intent-write", "network"]},
     "analyze_csv":            {"class": "A", "resolver": "resolve_repo_file",           "write": False, "subprocess": False, "side_effects": []},
     "git_diff":               {"class": "A", "resolver": "run_repo_command",             "write": False, "subprocess": True,  "side_effects": []},
     "git_status":             {"class": "A", "resolver": "run_repo_command",             "write": False, "subprocess": True,  "side_effects": []},

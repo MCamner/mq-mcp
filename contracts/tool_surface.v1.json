@@ -1,7 +1,7 @@
 {
   "schema": "mq-mcp.tool-surface.v1",
   "producer": "mq-mcp",
-  "tool_count": 144,
+  "tool_count": 146,
   "tools": [
     {
       "name": "analyze_csv",
@@ -605,6 +605,45 @@
       "subprocess": true,
       "parameters": [],
       "signature_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "github_merge_approved",
+      "safety_class": "D",
+      "write": true,
+      "subprocess": true,
+      "parameters": [
+        {
+          "name": "approval_id",
+          "type": [
+            "string"
+          ],
+          "required": true
+        }
+      ],
+      "signature_sha256": "79e69aecb4788629178c7706dd93cc7aaab70cf092a7cf5ec8427d3be915a4d7"
+    },
+    {
+      "name": "github_merge_preflight",
+      "safety_class": "B",
+      "write": false,
+      "subprocess": true,
+      "parameters": [
+        {
+          "name": "pull_request",
+          "type": [
+            "integer"
+          ],
+          "required": true
+        },
+        {
+          "name": "repo",
+          "type": [
+            "string"
+          ],
+          "required": true
+        }
+      ],
+      "signature_sha256": "76ea3e72683320786e167a99093607cc1d14fa61648225db9a70fb603b7fd4f7"
     },
     {
       "name": "hal_repo_report",

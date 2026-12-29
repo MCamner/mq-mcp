@@ -37,8 +37,8 @@ Current project phase:
 ```text
 Released:  v2.4.2  AppleScript injection and HTTP error fixes (2026-12-27)
 On main:   unreleased open_repo_terminal fix for paths containing spaces (#185)
-Now:       no additional implementation scope committed
-Next:      undecided — no further scope is committed
+Now:       approved PR continuation implementation (unreleased; server disabled by default)
+Next:      review and deploy the paired mq-agent/mq-mcp continuation boundary
 Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
            service start
 ```
@@ -46,9 +46,9 @@ Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
 Active backlog summary:
 
 ```text
-Size:      small; most planned work has shipped
-Now:       nothing committed
-Next:      undecided — Phase 7 found no evidence for more memory or surface
+Size:      small; approved PR continuation is implemented in this change
+Now:       paired github_merge_preflight / github_merge_approved tools
+Next:      verify paired approval authority before enabling merge execution
 Done:      repo-context evidence hardening (ADR-008), Bridget v2 Phases 0-7,
            mq_stack_cockpit (v2.3.0)
 Deferred:  old tool examples/error model, Review TUI, CG-2.2+ timeline,

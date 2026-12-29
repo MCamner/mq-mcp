@@ -38,7 +38,7 @@ def test_policy_has_all_required_fields():
     }
 
 
-@pytest.mark.parametrize("name", ["shell_exec", "run_mqlaunch"])
+@pytest.mark.parametrize("name", ["shell_exec", "run_mqlaunch", "github_merge_approved"])
 def test_forbidden_tools_are_not_workflow_allowed(name):
     policy = tool_policy.get_policy(name)
     assert policy["approval"] == tool_policy.APPROVAL_FORBIDDEN

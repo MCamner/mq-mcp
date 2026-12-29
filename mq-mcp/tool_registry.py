@@ -22,6 +22,8 @@ _GENERATED_DIR = _ROOT / "generated"
 
 _CATEGORIES: dict[str, str] = {
     # repo
+    "github_merge_preflight": "repo",
+    "github_merge_approved": "repo",
     "read_repo_file": "repo",
     "list_repo_files": "repo",
     "search_repo": "repo",
@@ -155,6 +157,8 @@ _REQUIRES_API_KEY: frozenset[str] = frozenset({
 
 # Tools that use a network connection
 _USES_NETWORK: frozenset[str] = frozenset(_REQUIRES_API_KEY | {
+    "github_merge_preflight",
+    "github_merge_approved",
     "get_public_ip",
     "get_wifi_info",
 })
