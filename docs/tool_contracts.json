@@ -1,7 +1,7 @@
 {
   "schema_version": "tool-contracts.v1",
   "mq_mcp_version": "2.4.2",
-  "tool_count": 144,
+  "tool_count": 146,
   "tools": [
     {
       "name": "analyze_csv",
@@ -351,6 +351,32 @@
       "write": false,
       "subprocess": true,
       "side_effects": [],
+      "examples": []
+    },
+    {
+      "name": "github_merge_approved",
+      "class": "D",
+      "description": "Squash-merge an exact PR revision using a private mq-agent approval.",
+      "resolver": "mq-agent private approval broker",
+      "write": true,
+      "subprocess": true,
+      "side_effects": [
+        "github-pr-merge",
+        "approval-intent-write",
+        "network"
+      ],
+      "examples": []
+    },
+    {
+      "name": "github_merge_preflight",
+      "class": "B",
+      "description": "Inspect GitHub PR merge preconditions and policy for an explicit approval.",
+      "resolver": "GitHub validated repo/PR",
+      "write": false,
+      "subprocess": true,
+      "side_effects": [
+        "network"
+      ],
       "examples": []
     },
     {

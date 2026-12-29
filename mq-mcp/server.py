@@ -879,6 +879,33 @@ def tool_safety_report() -> str:
 
 
 @mcp.tool()
+def github_merge_preflight(repo: str, pull_request: int) -> dict:
+    """Inspect GitHub PR merge preconditions and policy for an explicit approval.
+
+    Safety: Class B — GitHub reads only; no approval creation or mutation.
+    """
+    from github_merge import MergeExecutor
+
+    try:
+        return MergeExecutor().preflight(repo, pull_request)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return {"status": "denied", "reason": "preflight_unavailable"}
+
+
+@mcp.tool()
+def github_merge_approved(approval_id: str) -> dict:
+    """Squash-merge an exact PR revision using a private mq-agent approval.
+
+    Safety: Class D — gated by MQ_MCP_ALLOW_GITHUB_MERGE=1 and an unexpired,
+    single-use approval. No auto-merge, admin bypass or write retries. An
+    uncertain attempt is reconciled read-only. Main verification is separate.
+    """
+    from github_merge import MergeExecutor
+
+    return MergeExecutor().execute(approval_id)
+
+
+@mcp.tool()
 def shell_exec(command: str, working_dir: str = "") -> str:
     """Run a shell command on the local machine and return stdout + stderr.
 

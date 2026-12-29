@@ -42,6 +42,7 @@ _APPROVAL_VALUES = frozenset(
 FORBIDDEN_TOOLS: frozenset[str] = frozenset(
     {
         "shell_exec",
+        "github_merge_approved",  # explicit continuation authority only, never workflow execution
         "run_mqlaunch",  # generic passthrough — can run any mqlaunch subcommand
         "run_mqlaunch_ask",  # interactive / free-form
         "run_mqlaunch_bundle",  # produces release bundles

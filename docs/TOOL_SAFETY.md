@@ -1,6 +1,6 @@
 # MCP Tool Safety Classification
 
-This document classifies all 144 tools exposed by `mq-mcp/server.py` by what they are
+This document classifies all 146 tools exposed by `mq-mcp/server.py` by what they are
 allowed to do, what they cannot do, and which path resolver they use.
 
 ## Resolvers
@@ -28,10 +28,10 @@ document's machine-readable twin, `docs/tool_contracts.json`:
   `open_*` app launchers)
 * a tool absent from the contract — gated, so nothing unclassified runs silently
 
-Read-only tools pass without a prompt even when they shell out: 34 Class A/B
+Read-only tools pass without a prompt even when they shell out: 35 Class A/B
 tools (`git_status`, `git_diff`, `check_port`, `get_battery_status` …) run
 subprocesses while changing nothing, and prompting for those would train the
-operator to dismiss the prompt unread. As classified today, 44 of 143 tools are
+operator to dismiss the prompt unread. As classified today, 45 of 146 tools are
 gated.
 
 A denial returns an error string to the model; it does not end the turn.
@@ -368,3 +368,12 @@ Resolver: `resolve_allowed_local_file` (open_in_app), fixed script path (validat
 | `run_mqlaunch_demo` | D | subprocess (mqlaunch) | No | Yes |
 | `run_mqlaunch_bundle` | D | subprocess (mqlaunch) | Yes | Yes |
 | `run_mqlaunch_ask` | D | subprocess (mqlaunch) + OpenAI API | No | Yes |
+
+## Approved GitHub merge
+
+| Tool | Class | Allowed | Rejected |
+| --- | --- | --- | --- |
+| `github_merge_preflight` | B | GitHub.com target/policy/check reads | Approval creation, writes |
+| `github_merge_approved` | D | Single-use mq-agent-approved exact-head squash merge; local intent/receipt writes | Disabled server, expired/revoked approval, changed head/base/policy, unknown or failed checks, write retries, workflow execution |
+
+The resolver is mq-agent's fixed private approval broker, not a model-supplied path. See [execution boundary](APPROVED_PR_MERGE.md).

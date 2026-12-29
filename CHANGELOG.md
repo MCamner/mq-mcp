@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+* Explicit approved PR merge: `github_merge_preflight` and server-gated
+  `github_merge_approved`, with mq-agent authority, SHA-conditional squash,
+  preflight revalidation and GET-only reconciliation. Main verification stays
+  separate; ordinary workflow execution is forbidden.
+
 ### Fixed
 
 * `open_repo_terminal` opens repositories whose path contains a space. It passes
