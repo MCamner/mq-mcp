@@ -11,6 +11,9 @@
 
 ### Fixed
 
+* `bridget --dependencies` and `bridget --hotspots` read CodeGraph's real edge
+  columns. They asked for columns that do not exist and hid the error, so both
+  always came back empty. A failed query is now reported on stderr.
 * `open_repo_terminal` opens repositories whose path contains a space. It passes
   the path to `osascript` as an argument and quotes it for the shell, as
   `open_terminal` does, and reports when `osascript` fails.
