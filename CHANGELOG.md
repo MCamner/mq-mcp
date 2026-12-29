@@ -20,6 +20,9 @@
 * `.mq/repo-contract.json` declares `release_mode: pull_request`. `main` requires
   passing checks, for admins too, so the direct push that `direct` allowed would
   be rejected after the release commit and tag already existed locally.
+* `release.sh` reads `release_mode` and refuses a live release unless it is
+  `direct`. It pushes to `main`, and used to find out that this is not allowed
+  after it had created the commit and tag. `--dry-run` still works.
 
 ## [2.4.2] - 2026-12-27
 
