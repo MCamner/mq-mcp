@@ -14,6 +14,9 @@
 * `open_repo_terminal` opens repositories whose path contains a space. It passes
   the path to `osascript` as an argument and quotes it for the shell, as
   `open_terminal` does, and reports when `osascript` fails.
+* `.mq/repo-contract.json` declares `release_mode: pull_request`. `main` requires
+  passing checks, for admins too, so the direct push that `direct` allowed would
+  be rejected after the release commit and tag already existed locally.
 
 ## [2.4.2] - 2026-12-27
 

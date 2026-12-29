@@ -35,5 +35,5 @@
     ]
   },
   "next_focus": "Perception Review v2 consumer surface for mq-agent",
-  "release_mode": "direct"
+  "release_mode": "pull_request"
 }
