@@ -9,9 +9,24 @@ observations, score evidence, write learning, or orchestrate work.
 from __future__ import annotations
 
 import sqlite3
+import sys
 from pathlib import Path
 
 import codegraph_cochange as cc
+
+# Edges link node ids, so file paths come from joining `nodes` at both ends.
+# Edges inside one file (mostly `contains`) say nothing about dependencies.
+_CROSS_FILE_EDGES = """
+    FROM edges e
+    JOIN nodes s ON s.id = e.source
+    JOIN nodes t ON t.id = e.target
+    WHERE s.file_path <> t.file_path
+"""
+
+
+def _warn(exc: sqlite3.Error) -> None:
+    """Report a failed query, so that it does not read as an empty result."""
+    print(f"CodeGraph query failed: {exc}", file=sys.stderr)
 
 
 def _resolve_repo_arg(target: str | None) -> str | None:
@@ -63,7 +78,8 @@ def symbol_lookup(repo_path: str | Path, query: str, *, limit: int = 20) -> list
             }
             for row in cur.fetchall()
         ]
-    except sqlite3.Error:
+    except sqlite3.Error as exc:
+        _warn(exc)
         return []
     finally:
         conn.close()
@@ -80,12 +96,12 @@ def dependency_lookup(repo_path: str | Path, path: str, *, limit: int = 30) -> d
         imported_by: list[str] = []
         for sql, bucket, param_index in (
             (
-                "SELECT DISTINCT dst_file FROM edges WHERE src_file = ? AND dst_file IS NOT NULL ORDER BY dst_file LIMIT ?",
+                f"SELECT DISTINCT t.file_path {_CROSS_FILE_EDGES} AND s.file_path = ? ORDER BY t.file_path LIMIT ?",
                 imports,
                 norm,
             ),
             (
-                "SELECT DISTINCT src_file FROM edges WHERE dst_file = ? AND src_file IS NOT NULL ORDER BY src_file LIMIT ?",
+                f"SELECT DISTINCT s.file_path {_CROSS_FILE_EDGES} AND t.file_path = ? ORDER BY s.file_path LIMIT ?",
                 imported_by,
                 norm,
             ),
@@ -93,8 +109,8 @@ def dependency_lookup(repo_path: str | Path, path: str, *, limit: int = 30) -> d
             try:
                 cur.execute(sql, (param_index, limit))
                 bucket.extend(str(row[0]) for row in cur.fetchall() if row and row[0])
-            except sqlite3.Error:
-                continue
+            except sqlite3.Error as exc:
+                _warn(exc)
         return {"imports": imports, "imported_by": imported_by}
     finally:
         conn.close()
@@ -107,12 +123,12 @@ def hotspots(repo_path: str | Path, *, limit: int = 15) -> list[dict]:
     try:
         cur = conn.cursor()
         cur.execute(
-            """
+            f"""
             SELECT file_path, COUNT(*) AS edges
             FROM (
-              SELECT src_file AS file_path FROM edges WHERE src_file IS NOT NULL
+              SELECT s.file_path AS file_path {_CROSS_FILE_EDGES}
               UNION ALL
-              SELECT dst_file AS file_path FROM edges WHERE dst_file IS NOT NULL
+              SELECT t.file_path AS file_path {_CROSS_FILE_EDGES}
             )
             GROUP BY file_path
             ORDER BY edges DESC, file_path
@@ -121,7 +137,8 @@ def hotspots(repo_path: str | Path, *, limit: int = 15) -> list[dict]:
             (limit,),
         )
         return [{"file": row[0], "edges": int(row[1] or 0)} for row in cur.fetchall()]
-    except sqlite3.Error:
+    except sqlite3.Error as exc:
+        _warn(exc)
         return []
     finally:
         conn.close()
