@@ -202,3 +202,18 @@ See [`stability.md`](stability.md).
 ## Notes
 
 This is a local-first experimental MCP project. Review exposed tools before extending file access or write capabilities.
+
+## CLI package and checkout
+
+`uv tool install ./mq-mcp` installs the local CLI wheel. The server, scripts,
+profiles and tool contracts stay in the checkout; keep it available. A local
+source installation records the path in standard installation metadata. Set
+`MQ_MCP_HOME` to the repository root to choose a checkout explicitly, or when
+installing from a wheel or source archive. An invalid explicit path is refused
+for runtime commands; it never silently selects another checkout.
+
+`mq-mcp version` and `mq-mcp --help` also work without a checkout. `doctor`
+reports missing required checkout files. An indexed project does not need a
+resident CodeGraph daemon: `inactive` is normal when no agent is attached.
+Timeouts, denied socket access, malformed responses and a daemon advertised
+in metadata but unreachable still produce a non-healthy diagnostic.

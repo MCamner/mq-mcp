@@ -25,3 +25,8 @@ settings.local.json
 # Logs
 *.log
 logs/
+
+# Local package build artifacts
+build/
+dist/
+*.egg-info/

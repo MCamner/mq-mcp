@@ -87,7 +87,7 @@ def test_socket_hello_uses_pidfile_path(monkeypatch, tmp_path):
     client.connect.assert_called_once_with("/tmp/test-codegraph.sock")
 
 
-@pytest.mark.parametrize("error,expected", [(PermissionError(), "unknown"), (ConnectionRefusedError(), "warning"), (socket.timeout(), "warning")])
+@pytest.mark.parametrize("error,expected", [(PermissionError(), "unknown"), (ConnectionRefusedError(), "inactive"), (socket.timeout(), "warning")])
 def test_socket_failures_are_not_healthy(monkeypatch, tmp_path, error, expected):
     client = MagicMock()
     client.__enter__.return_value = client
@@ -132,3 +132,35 @@ def test_inactive_daemon_retains_index_repair_action(monkeypatch, tmp_path):
     assert result["status"] == "warning"
     assert "codegraph sync" in result["action"]
     assert "Open an agent" in result["action"]
+
+
+@pytest.mark.parametrize('error', [FileNotFoundError(), ConnectionRefusedError()])
+def test_absent_optional_daemon_is_inactive(monkeypatch, tmp_path, error):
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.connect.side_effect = error
+    monkeypatch.setattr(health.socket, 'socket', lambda *args: client)
+    result = health.probe_daemon(tmp_path)
+    assert result['status'] == 'inactive'
+    assert 'action' not in result
+
+
+def test_advertised_but_unreachable_daemon_still_warns(monkeypatch, tmp_path):
+    directory = tmp_path / '.codegraph'
+    directory.mkdir()
+    (directory / 'daemon.pid').write_text(json.dumps({'pid': 123, 'socketPath': '/tmp/missing.sock'}))
+    client = MagicMock()
+    client.__enter__.return_value = client
+    client.connect.side_effect = ConnectionRefusedError()
+    monkeypatch.setattr(health.socket, 'socket', lambda *args: client)
+    assert health.probe_daemon(tmp_path)['status'] == 'warning'
+
+
+def test_current_index_does_not_require_an_active_daemon(monkeypatch, tmp_path):
+    setup_cli(monkeypatch)
+    monkeypatch.setattr(health, 'probe_daemon', lambda _: {
+        'status': 'inactive', 'detail': 'No active optional daemon.'})
+    result = health.check_codegraph(tmp_path)
+    assert result['status'] == 'ok'
+    assert result['daemon']['status'] == 'inactive'
+    assert 'action' not in result
