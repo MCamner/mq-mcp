@@ -12,9 +12,40 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from importlib.metadata import PackageNotFoundError, distribution
+from urllib.parse import unquote, urlsplit
 
 
-APP_DIR = Path(__file__).resolve().parent
+def _checkout_app(path: Path) -> Path | None:
+    for app in (path / "mq-mcp", path):
+        if ((app / "server.py").is_file() and (app / "main.py").is_file()
+                and (app.parent / "VERSION").is_file()
+                and (app.parent / "docs" / "tool_contracts.json").is_file()):
+            return app.resolve()
+    return None
+
+
+def _app_directory() -> Path:
+    local = Path(__file__).resolve().parent
+    configured = os.environ.get("MQ_MCP_HOME")
+    if configured:
+        path = Path(configured).expanduser().resolve()
+        # An explicit invalid root must not silently select a different repo.
+        return _checkout_app(path) or path / "mq-mcp"
+    if (source := _checkout_app(local)) is not None:
+        return source
+    try:
+        provenance = json.loads(distribution("mq-mcp").read_text("direct_url.json") or "{}")
+        url = urlsplit(provenance.get("url", ""))
+        if url.scheme == "file" and url.netloc in {"", "localhost"}:
+            if (source := _checkout_app(Path(unquote(url.path)))) is not None:
+                return source
+    except (PackageNotFoundError, OSError, ValueError, TypeError, AttributeError):
+        pass
+    return local
+
+
+APP_DIR = _app_directory()
 REPO_ROOT = APP_DIR.parent
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
@@ -343,6 +374,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command not in {"version", "doctor"} and _checkout_app(APP_DIR) is None:
+        print("ERROR: mq-mcp source checkout unavailable. Set MQ_MCP_HOME to its repository root.", file=sys.stderr)
+        return 2
 
     if args.command == "version":
         print(read_version())

@@ -659,7 +659,7 @@ wheels = [
 [[package]]
 name = "mq-mcp"
 version = "2.5.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
     { name = "mcp", extra = ["cli"] },

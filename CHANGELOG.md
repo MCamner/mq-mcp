@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+* Local CLI installation explicitly packages `main` and `codegraph_health`,
+  with a project-local README. The installed command resolves its checkout
+  through `MQ_MCP_HOME` or local installation metadata instead of treating
+  site-packages as a repository. The CLI wheel remains checkout-bound.
+* `doctor` reports an absent optional CodeGraph daemon as `inactive` without
+  downgrading a current index. Advertised-but-unreachable daemons, permission
+  failures, timeouts and malformed handshakes remain diagnostic failures.
+
 ## [2.5.0] - 2026-12-30
 
 ### Added

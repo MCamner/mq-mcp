@@ -13,12 +13,16 @@ from pathlib import Path
 def probe_daemon(root: Path) -> dict[str, object]:
     """Read CodeGraph's protocol-1 hello; a socket file alone proves nothing."""
     path = str(root / ".codegraph" / "daemon.sock")
+    advertised = False
     try:
         lock = json.loads((root / ".codegraph" / "daemon.pid").read_text())
+        advertised = True
         if isinstance(lock, dict) and isinstance(lock.get("socketPath"), str):
             path = lock["socketPath"]
-    except (OSError, ValueError):
+    except FileNotFoundError:
         pass
+    except (OSError, ValueError):
+        advertised = True
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
             deadline = time.monotonic() + 1
@@ -42,7 +46,9 @@ def probe_daemon(root: Path) -> dict[str, object]:
     except PermissionError:
         return {"status": "unknown", "detail": "Cannot confirm daemon: socket access denied.",
                 "action": "Run mq-mcp doctor outside the sandbox with access to the project socket."}
-    except (OSError, ValueError, UnicodeError):
+    except (OSError, ValueError, UnicodeError) as exc:
+        if not advertised and isinstance(exc, (FileNotFoundError, ConnectionRefusedError)):
+            return {"status": "inactive", "detail": "No active project daemon; the CLI and index remain available."}
         return {"status": "warning", "detail": "Daemon did not return a valid CodeGraph hello.",
                 "action": "Open an agent with CodeGraph MCP enabled, retry doctor, then inspect .codegraph/daemon.log. An idle daemon may have stopped normally."}
 
@@ -95,7 +101,7 @@ def check_codegraph(root: Path) -> dict[str, object]:
     if daemon["status"] == "ok" and daemon["version"] != result["version"]:
         daemon.update(status="warning", detail="Daemon version differs from the CLI.",
                       action="Restart agents using CodeGraph to load the installed version.")
-    if daemon["status"] != "ok":
+    if daemon["status"] not in {"ok", "inactive"}:
         result["status"] = "warning"
         result["action"] = " ".join(filter(None, [result.get("action"), daemon.get("action")]))
     return result
