@@ -10,7 +10,7 @@ py-modules = ["main", "codegraph_health"]
 
 [project]
 name = "mq-mcp"
-version = "2.5.0"
+version = "2.5.1"
 description = "Local MCP server experiments and tooling for macOS"
 readme = "README.md"
 requires-python = ">=3.11"

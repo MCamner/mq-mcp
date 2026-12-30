@@ -35,10 +35,10 @@ Authoritative identity contract: `docs/RUNTIME_CONTRACT.md`
 Current project phase:
 
 ```text
-Released:  v2.5.0  Approved PR merge and Bridget CodeGraph fixes (2026-12-30)
+Released:  v2.5.1  CLI install and CodeGraph daemon status fixes (2026-12-30)
 Now:       approved PR merge is released here but disabled by default
-Next:      release the matching mq-agent broker, then verify the pair before
-           enabling merges
+Next:      verify the pair with mq-agent v1.43.0, which has the matching
+           broker, before enabling merges
 Later:     ADR-007 preconditions 2-4, CG-2.2+ timeline, Keychain locked at
            service start
 ```
@@ -285,6 +285,7 @@ This is not a problem to solve. It is a tension to design.
 | v2.4.1  | Bridget error handling and --chat fixes     | Done                                 |
 | v2.4.2  | AppleScript injection and HTTP error fixes  | Done                                 |
 | v2.5.0  | Approved PR merge, Bridget CodeGraph fixes  | Done                                 |
+| v2.5.1  | CLI install and CodeGraph daemon status     | Done                                 |
 | v1.12.0 | Repo-context evidence hardening             | Done; shipped in v2.2.0 (ADR-008)    |
 
 ---

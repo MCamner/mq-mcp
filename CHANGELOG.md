@@ -2,15 +2,20 @@
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-30
+
 ### Fixed
 
-* Local CLI installation explicitly packages `main` and `codegraph_health`,
+* `uv tool install ./mq-mcp` works again; the package build failed in v2.5.0.
+  Local CLI installation explicitly packages `main` and `codegraph_health`,
   with a project-local README. The installed command resolves its checkout
   through `MQ_MCP_HOME` or local installation metadata instead of treating
-  site-packages as a repository. The CLI wheel remains checkout-bound.
+  site-packages as a repository. The CLI wheel remains checkout-bound (#192).
+  `uv sync` and `uv run` now build the project, which needs `setuptools` from
+  the network or the uv cache; run `uv sync` before restarting a service.
 * `doctor` reports an absent optional CodeGraph daemon as `inactive` without
   downgrading a current index. Advertised-but-unreachable daemons, permission
-  failures, timeouts and malformed handshakes remain diagnostic failures.
+  failures, timeouts and malformed handshakes remain diagnostic failures (#192).
 
 ## [2.5.0] - 2026-12-30
 
